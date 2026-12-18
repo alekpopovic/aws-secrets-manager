@@ -44,3 +44,35 @@ RSpec.describe(AwsSecretsManager, "worker lifecycle") do
     expect(described_class.refresh_running?).to(be(false))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Manager, "after fork") do
+  it "rebuilds SDK clients and resumes polling in the child" do
+    skip unless Process.respond_to?(:fork)
+
+    manager = described_class.new(client_options: { stub_responses: true, region: "eu-west-1" })
+    manager.config.secret("fork")
+    old = manager.client
+    manager.start_refresh!(interval: 60, on_error: proc {})
+    pid = fork do
+      manager.after_fork!
+      ok = manager.refresh_running? && manager.client != old
+      manager.stop_refresh!
+      exit!(ok)
+    end
+    expect(Process.wait2(pid).last).to(be_success)
+    expect(manager.refresh_running?).to(be(true))
+  ensure
+    manager&.stop_refresh!
+  end
+
+  it "keeps polling without hooks when values do not change" do
+    manager = described_class.new(region: "eu-west-1", client_options: { stub_responses: true })
+    manager.config.secret("poll")
+    manager.client.stub_responses(:get_secret_value, secret_string: "ok")
+    manager.start_refresh!(interval: 0.01, on_error: proc {})
+    Timeout.timeout(3) { sleep(0.01) until manager.stats[:aws_requests] >= 3 }
+    expect(manager.last_refresh_error).to(be_nil)
+  ensure
+    manager.stop_refresh!
+  end
+end

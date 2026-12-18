@@ -72,6 +72,16 @@ module AwsSecretsManager
       end
     end
 
+    def after_fork!
+      LOCK.synchronize do
+        clear_clients
+        clear_cache!
+        @load_token = nil
+        @requests = 0
+      end
+      restart_refresh! if @refresh_options && !refresh_running?
+    end
+
     def restart_refresh!
       options, hook = @refresh_options
       raise ConfigurationError, "No previous refresh settings" unless options
