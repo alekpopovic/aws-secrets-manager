@@ -19,6 +19,10 @@ module AwsSecretsManager
   class EnvConflictError < Error; end
   # An AWS service or transport request failed.
   class FetchError < Error; end
+  # Rejected or expired credentials.
+  class CredentialsError < FetchError; end
+  # AWS could not process the requested operation.
+  class InvalidRequestError < FetchError; end
   # Retryable transport or service failure.
   class TransientError < FetchError; end
   # A newer load or a configuration change superseded this response.

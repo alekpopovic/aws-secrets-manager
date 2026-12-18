@@ -70,7 +70,7 @@ RSpec.describe(AwsSecretsManager, "validation boundaries") do
       events << error
     end
     described_class.start_refresh!(interval: 0.01, on_error: hook)
-    expect(Timeout.timeout(3) { events.pop }).to(eq(AwsSecretsManager::FetchError))
+    expect(Timeout.timeout(3) { events.pop }).to(eq(AwsSecretsManager::CredentialsError))
   end
 end
 

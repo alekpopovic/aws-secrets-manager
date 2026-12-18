@@ -6,15 +6,7 @@ module AwsSecretsManager
     include Redacted
     include Parsers
 
-    # Maps AWS service codes to public exception classes.
-    ERRORS = {
-      "ThrottlingException" => TransientError,
-      "InternalServiceError" => TransientError,
-      "ResourceNotFoundException" => SecretNotFoundError,
-      "AccessDeniedException" => AccessDeniedError,
-      "AccessDenied" => AccessDeniedError,
-      "DecryptionFailure" => DecryptionError,
-    }.freeze
+    include ErrorMapper
 
     def initialize(client, settings = Config::Configuration.new)
       @settings = settings
