@@ -16,3 +16,14 @@ RSpec.describe(AwsSecretsManager, "AWS prefix") do
     expect { described_class.validate! }.to(raise_error(AwsSecretsManager::ConfigurationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "reserved names") do
+  include_context "stubbed AWS"
+
+  it "protects SDK, Bundler and linker settings" do
+    client.stub_responses(:get_secret_value, secret_string: "new")
+    %w[AWS_PROFILE GEM_PATH BUNDLE_GEMFILE LD_LIBRARY_PATH].each do |key|
+      expect { described_class.load!("db", as: key) }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    end
+  end
+end

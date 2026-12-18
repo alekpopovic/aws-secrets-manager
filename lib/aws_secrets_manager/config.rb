@@ -54,7 +54,7 @@ module AwsSecretsManager
         @on_missing = :keep
         @prefix = ""
         @secret_prefix = ""
-        @protected_keys = %w[PATH HOME RUBYOPT RUBYLIB LD_PRELOAD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN].freeze
+        @protected_keys = %w[PATH HOME RUBYOPT RUBYLIB LD_PRELOAD BUNDLE_GEMFILE BUNDLE_PATH GEM_HOME GEM_PATH LD_LIBRARY_PATH DYLD_INSERT_LIBRARIES AWS_PROFILE AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE AWS_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN].freeze
       end
 
       def secret(name, type: :plaintext, **options)
