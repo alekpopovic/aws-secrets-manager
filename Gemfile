@@ -3,6 +3,7 @@
 source "https://rubygems.org"
 
 gemspec
+gem "aws-sdk-secretsmanager", ENV["SECRETS_SDK"] if ENV["SECRETS_SDK"]
 
 gem "rake"
 gem "rspec"
