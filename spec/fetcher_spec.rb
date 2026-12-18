@@ -48,3 +48,29 @@ RSpec.describe(AwsSecretsManager, "text encoding") do
     expect { described_class.fetch("db") }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError, "Invalid UTF-8"))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "SDK failures") do
+  include_context "stubbed AWS"
+
+  %w[ThrottlingException InvalidClientTokenId ExpiredTokenException].each do |code|
+    it "preserves a sanitized failure for #{code}" do
+      client.stub_responses(:get_secret_value, code)
+      expect { described_class.fetch("db") }.to(raise_error(AwsSecretsManager::FetchError) do |error|
+        expect(error.cause).to(be_nil)
+      end)
+    end
+  end
+
+  it "sanitizes networking failures for metadata and single and grouped reads" do
+    described_class.config.batch = true
+    %w[one two].each { |name| described_class.config.secret(name) }
+    %i[get_secret_value batch_get_secret_value describe_secret].each do |operation|
+      allow(client).to(receive(operation).and_raise(Seahorse::Client::NetworkingError.new(Timeout::Error.new("private"))))
+    end
+    [-> { described_class.fetch("one") }, -> { described_class.fetch_all }, -> { described_class.describe("one") }].each do |call|
+      expect(&call).to(raise_error(AwsSecretsManager::FetchError) do |error|
+        expect(error.full_message).not_to(include("private"))
+      end)
+    end
+  end
+end
