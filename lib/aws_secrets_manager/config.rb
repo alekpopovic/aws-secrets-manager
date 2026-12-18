@@ -69,6 +69,7 @@ module AwsSecretsManager
     def configure
       LOCK.synchronize do
         yield config
+        @load_token = nil
         @owned = {}
         @cache = Cache.new
         clear_clients
@@ -79,6 +80,7 @@ module AwsSecretsManager
       stop_refresh!
       LOCK.synchronize do
         @config = Configuration.new
+        @load_token = nil
         @owned = {}
         @cache = Cache.new
         clear_clients

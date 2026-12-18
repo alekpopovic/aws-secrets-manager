@@ -10,6 +10,7 @@ module AwsSecretsManager
   class DecryptionError < Error; end
   class EnvConflictError < Error; end
   class FetchError < Error; end
+  class StaleLoadError < Error; end
 
   module Errors
     Error = AwsSecretsManager::Error

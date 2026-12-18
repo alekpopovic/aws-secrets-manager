@@ -43,11 +43,14 @@ module AwsSecretsManager
     private
 
     def apply(definitions, overwrite:)
+      token = LOCK.synchronize { @load_token = Object.new }
       writer = EnvWriter.new
       definitions.zip(read_many(definitions)).each do |secret, result|
         writer.add(*result, { prefix: config.prefix, region: config.region }.merge(secret)) if result
       end
       LOCK.synchronize do
+        raise StaleLoadError, "Load superseded" unless token.equal?(@load_token)
+
         @owned ||= {}
         changes = writer.write(overwrite: overwrite, on_conflict: config.on_conflict, owned: @owned)
         changes.each { |key, value| @owned[key] = [writer.sources.fetch(key), value] }
