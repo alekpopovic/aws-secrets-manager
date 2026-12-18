@@ -1,4 +1,8 @@
 ## [Unreleased]
+## [2.2.0]
+
+- Add typed fields, defaults, nested paths, preview, health, input bounds and operation events.
+- Expand reserved names to protect runtime and cloud configuration.
 ## [2.1.0]
 
 - Isolate locks, bound waits, group concurrent batches, add LRU, per-secret TTL and optional stale reads.
