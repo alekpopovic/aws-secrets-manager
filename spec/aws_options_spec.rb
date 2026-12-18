@@ -4,6 +4,16 @@ RSpec.describe(AwsSecretsManager::Manager, "AWS controls") do
   let(:manager) { described_class.new(region: "eu-west-1", client_options: { stub_responses: true }) }
   let(:sdk) { manager.client }
 
+  it "does not fail over a mixed transient and denied batch" do
+    manager.config.failover_regions = { "eu-west-1" => "us-east-1" }
+    manager.config.batch = true
+    %w[a b].each { |id| manager.config.secret(id) }
+    sdk.stub_responses(:batch_get_secret_value, errors: [{ secret_id: "a", error_code: "ThrottlingException" },
+      { secret_id: "b", error_code: "AccessDeniedException" }])
+    expect { manager.fetch_all }.to(raise_error(AwsSecretsManager::AccessDeniedError))
+    expect(manager.stats[:aws_requests]).to(eq(1))
+  end
+
   it "classifies SDK rejections without leaking SDK messages" do
     sdk.stub_responses(:get_secret_value, "InvalidParameterException", "UnrecognizedClientException")
     expect { manager.fetch("db") }.to(raise_error(AwsSecretsManager::InvalidRequestError))

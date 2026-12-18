@@ -33,6 +33,14 @@ module AwsSecretsManager
       report_retries(result)
       entries = result.secret_values || []
       failures = result.errors || []
+      # A transient item must never hide another item's denial during regional fallback.
+      failures.each do |failure|
+        code = failure.error_code
+        next if ERRORS[code] == TransientError
+        next if code == "ResourceNotFoundException" && secrets.any? { |item| item[:optional] && item[:name] == failure.secret_id }
+
+        raise ERRORS.fetch(code, FetchError), "AWS batch item failed"
+      end
       secrets.map do |secret|
         id = secret[:name]
         error = failures.find { |failure| failure.secret_id == id }
