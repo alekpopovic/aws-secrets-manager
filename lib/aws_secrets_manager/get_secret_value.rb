@@ -6,6 +6,7 @@ module AwsSecretsManager
     include SecretReader
     include Loader
     include Metadata
+    include ReadAPI
 
     # Read one secret without modifying ENV. Returns nil for an optional missing secret.
     def fetch(name, type: :plaintext, **options)
