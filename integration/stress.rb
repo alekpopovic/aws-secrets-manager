@@ -28,3 +28,18 @@ Timeout.timeout(60) do
     manager.stop_refresh!
   end
 end
+
+def discarded_cache
+  settings = AwsSecretsManager::Config::Configuration.new
+  settings.cache_ttl = 30
+  settings.cache_size = 1
+  cache = AwsSecretsManager::Cache.new
+  value = String.new("sample")
+  cache.lookup([{ name: "one" }], settings) { [value] }
+  cache.lookup([{ name: "two" }], settings) { ["next"] }
+  [cache, WeakRef.new(value)]
+end
+
+samples = Array.new(100) { discarded_cache }
+GC.start(full_mark: true, immediate_sweep: true)
+abort "Evicted payloads retained" if samples.count { |_, reference| reference.weakref_alive? } > 2
