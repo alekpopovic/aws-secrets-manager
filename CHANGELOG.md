@@ -1,4 +1,8 @@
 ## [Unreleased]
+## [2.0.1]
+
+- Preserve rotation after reconfiguration and restrict missing-field cleanup to matching projections.
+- Reject ignored arguments and invalid configuration. Measure the actual read outcome inside rescue blocks.
 
 ## [2.0.0] - 2026-12-18
 
