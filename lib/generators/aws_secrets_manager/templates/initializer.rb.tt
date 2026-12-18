@@ -4,8 +4,19 @@ require "aws_secrets_manager"
 
 if ENV.fetch("AWS_SECRETS_ENABLED", Rails.env.test? ? "false" : "true") == "true"
   AwsSecretsManager.configure do |config|
+<% if options[:yaml] -%>
+    config.load_yaml(Rails.root.join("config/secrets_manager.yml"))
+    config.region = ENV.fetch("AWS_REGION", config.region)
+<% else -%>
     config.region = ENV.fetch("AWS_REGION"<%= ", #{options[:region].dump}" if options[:region] %>)
     config.secret ENV.fetch("AWS_SECRET_NAME"<%= ", #{options[:secret].dump}" if options[:secret] %>), type: :key_value
+<% end -%>
+<% if options[:prefix] -%>
+    config.prefix = <%= options[:prefix].dump %>
+<% end -%>
+<% if options[:cache_ttl].positive? -%>
+    config.cache_ttl = <%= options[:cache_ttl] %>
+<% end -%>
   end
 
   AwsSecretsManager.load!

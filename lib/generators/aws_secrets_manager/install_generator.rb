@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rails/generators"
+require "json"
 
 module AwsSecretsManager
   module Generators
@@ -10,8 +11,12 @@ module AwsSecretsManager
       desc "Create an AWS Secrets Manager initializer"
       class_option :region, type: :string
       class_option :secret, type: :string
+      class_option :prefix, type: :string
+      class_option :cache_ttl, type: :numeric, default: 0
+      class_option :yaml, type: :boolean, default: false
 
       def create_initializer
+        template("secrets_manager.yml.tt", "config/secrets_manager.yml") if options[:yaml]
         template("initializer.rb.tt", "config/initializers/aws_secrets_manager.rb")
       end
     end

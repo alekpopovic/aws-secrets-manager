@@ -26,3 +26,19 @@ RSpec.describe(AwsSecretsManager::Generators::InstallGenerator) do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager::Generators::InstallGenerator, "YAML") do
+  it "renders quoted names, prefixes and cache TTL" do
+    Dir.mktmpdir do |root|
+      described_class.start(["--yaml", "--prefix=APP_", "--cache-ttl=300", "--secret=prod/db", "--region=eu-west-1"],
+        destination_root: root)
+      allow(Rails).to(receive(:root).and_return(Pathname.new(root)))
+      ENV["AWS_SECRETS_ENABLED"] = "true"
+      allow(AwsSecretsManager).to(receive(:load!))
+      load(File.join(root, "config/initializers/aws_secrets_manager.rb"))
+      expect(AwsSecretsManager.config.prefix).to(eq("APP_"))
+      expect(AwsSecretsManager.config.cache_ttl).to(eq(300))
+      expect(AwsSecretsManager.config.secrets.first[:name]).to(eq("prod/db"))
+    end
+  end
+end
