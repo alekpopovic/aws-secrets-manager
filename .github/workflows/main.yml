@@ -1,5 +1,8 @@
 name: Ruby
 on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
   workflow_call:
   push:
     branches: [main]
@@ -37,6 +40,10 @@ jobs:
       - run: bundle exec rake
       - run: bundle exec ruby -Ilib integration/rails.rb
       - run: bundle exec ruby -Ilib integration/stress.rb
+        env:
+          ASM_SOAK_SECONDS: ${{ github.event_name == 'schedule' && '600' || '1' }}
+      - if: github.event_name == 'schedule'
+        run: bundle exec ruby -Ilib benchmark/scale.rb
       - run: bundle exec ruby -Ilib benchmark/regression.rb
       - run: |
           gem build aws_secrets_manager.gemspec
