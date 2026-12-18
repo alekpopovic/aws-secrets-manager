@@ -8,8 +8,8 @@ Gem::Specification.new do |spec|
   spec.authors = ["Aleksandar Popovic"]
   spec.email = ["aleksandar.popovic@linux.com"]
 
-  spec.summary = "Aws Secrets Manager gem for Rails and all Rack apps"
-  spec.description = "Support multiple plaintext and key-value aws secrets"
+  spec.summary = "Read AWS Secrets Manager values in Ruby, Rails and Rack"
+  spec.description = "Fetch plaintext, binary and JSON secrets or load selected values into ENV."
   spec.homepage = "https://github.com/alekpopovic/aws-secrets-manager"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.0.0"
