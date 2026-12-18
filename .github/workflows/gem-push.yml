@@ -1,11 +1,21 @@
 name: Release
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 permissions:
   contents: read
 jobs:
+  check-trust:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: rubygems/configure-rubygems-credentials@44354d1a44d128dcb972f40e303d154df1d01577
   test:
+    if: github.event_name == 'push'
     uses: ./.github/workflows/main.yml
   publish:
     needs: test
