@@ -82,7 +82,7 @@ module AwsSecretsManager
         @loads = {}
         @requests = 0
       end
-      restart_refresh! if @refresh_options && !refresh_running?
+      restart_refresh! if @refresher && !refresh_running?
     end
 
     # Restart polling with previously supplied options.
