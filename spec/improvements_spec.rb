@@ -130,4 +130,12 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     %w[a b big].each { |key| manager.fetch(key) }
     expect(manager.stats).to(include(cache_entries: 1, cached_string_bytes: 2, cache_evictions: 1))
   end
+
+  it "caches only explicitly optional missing results when opted in" do
+    manager.config.negative_cache_ttl = 5
+    sdk.stub_responses(:get_secret_value, "ResourceNotFoundException")
+    2.times { expect(manager.fetch("db", optional: true)).to(be_nil) }
+    expect { manager.fetch("db") }.to(raise_error(AwsSecretsManager::SecretNotFoundError))
+    expect(sdk.api_requests.size).to(eq(2))
+  end
 end

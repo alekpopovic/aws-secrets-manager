@@ -34,7 +34,7 @@ module AwsSecretsManager
 
     # Yield missing keys and return independent copies in request order.
     def lookup(keys, settings)
-      return yield(keys) if keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
+      return yield(keys) if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
 
       token = Object.new
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.cache_wait_timeout
@@ -82,11 +82,12 @@ module AwsSecretsManager
         @lock.synchronize do
           missing.zip(results).each do |key, value|
             ttl = key.fetch(:cache_ttl, settings.cache_ttl)
-            found[key] = CacheEntry.new(fetched_at + ttl, fetched_at + ttl + settings.stale_if_error, value, string_bytes(value))
+            ttl = settings.negative_cache_ttl unless value
+            found[key] = CacheEntry.new(fetched_at + ttl, fetched_at + ttl + (value ? settings.stale_if_error : 0), value, string_bytes(value))
             next unless @busy[key]&.last == token
 
             @store.delete(key)
-            evicted += @store.put(key, found[key], settings) if value && ttl.positive?
+            evicted += @store.put(key, found[key], settings) if ttl.positive?
           end
           @evictions += evicted
         end
