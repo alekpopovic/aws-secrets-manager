@@ -6,6 +6,8 @@ require "optparse"
 module AwsSecretsManager
   # Command line interface for YAML-based deployments.
   class CLI
+    include Redacted
+
     def initialize(manager = Manager.new)
       @manager = manager
     end

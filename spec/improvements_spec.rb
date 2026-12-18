@@ -57,4 +57,20 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     expect(manager.load!("token")).to(eq(["TOKEN"]))
     expect(sdk.api_requests.last[:params]).to(eq(secret_id: "prod/token"))
   end
+
+  it "filters internal objects and suppresses parser diagnostics" do
+    require "pp"
+    require "aws_secrets_manager/cli"
+    manager.config.secret("private-marker")
+    objects = [manager, manager.config, AwsSecretsManager::CLI.new(manager), AwsSecretsManager::Cache.new,
+      AwsSecretsManager::EnvWriter.new, AwsSecretsManager::Fetcher.new(sdk), AwsSecretsManager::ClientFactory.new]
+    objects.each do |object|
+      expect(object.inspect).to(include("[FILTERED]"))
+      expect(object.pretty_inspect).not_to(include("private-marker"))
+    end
+    sdk.stub_responses(:get_secret_value, secret_string: "{private-marker")
+    expect { manager.fetch("db", type: :key_value) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError) do |error|
+      expect(error.full_message).not_to(include("private-marker"))
+    end)
+  end
 end
