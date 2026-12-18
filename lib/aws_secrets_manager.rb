@@ -4,6 +4,7 @@ require "json"
 require "monitor"
 require "aws-sdk-secretsmanager"
 require_relative "aws_secrets_manager/errors"
+require_relative "aws_secrets_manager/version"
 
 %w[config client validator fetcher env_writer get_secret_value].each do |file|
   require_relative "aws_secrets_manager/#{file}"
