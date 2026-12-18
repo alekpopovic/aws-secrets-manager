@@ -100,12 +100,14 @@ module AwsSecretsManager
 
     def snapshot
       @lock.synchronize do
+        return @snapshot if @snapshot&.revision.equal?(config.revision)
+
         config.validate!
         unless @ownership_revision.equal?(config.source_revision)
           @owned = Hash.new
           @ownership_revision = config.source_revision
         end
-        config.dup.freeze
+        @snapshot = config.dup.freeze
       end
     end
 

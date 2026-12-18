@@ -156,6 +156,7 @@ module AwsSecretsManager
         Validator.call(candidate.secrets) unless candidate.secrets.empty?
         @workers&.close(wait: false)
         @workers = nil
+        @snapshot = nil
         @config = candidate
         @loads = Hash.new
         @cache = Cache.new
@@ -179,6 +180,7 @@ module AwsSecretsManager
         pool }&.close
       @refresh_options = nil
       @lock.synchronize do
+        @snapshot = nil
         @config = Configuration.new(@lock)
         @loads = Hash.new
         @owned = Hash.new

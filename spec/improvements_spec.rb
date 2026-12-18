@@ -4,6 +4,14 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
   let(:manager) { described_class.new(region: "eu-west-1", client_options: { stub_responses: true }) }
   let(:sdk) { manager.client }
 
+  it "reuses immutable settings only for the same configuration revision" do
+    snapshot = manager.send(:snapshot)
+    expect(snapshot).to(be_frozen)
+    expect(manager.send(:snapshot)).to(equal(snapshot))
+    manager.config.prefix = "APP_"
+    expect(manager.send(:snapshot)).not_to(equal(snapshot))
+  end
+
   it "keeps a stopped worker stopped after a fork but permits explicit restart" do
     manager.config.secret("demo")
     manager.start_refresh!(interval: 60, on_error: ->(*) {})
