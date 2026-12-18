@@ -101,9 +101,13 @@ module AwsSecretsManager
 
       # Resolve an AWS identifier without altering a full ARN.
       def identifier(name)
-        return name if secret_prefix.empty? || name.start_with?("arn:")
-
-        [secret_prefix.delete_suffix("/"), name.delete_prefix("/")].join("/")
+        identifier = if secret_prefix.empty? || name.start_with?("arn:")
+          name
+        else
+          [secret_prefix.delete_suffix("/"), name.delete_prefix("/")].join("/")
+        end
+        Validator.validate_identity!("name" => identifier)
+        identifier
       end
 
       def validate!

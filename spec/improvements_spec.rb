@@ -73,4 +73,13 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
       expect(error.full_message).not_to(include("private-marker"))
     end)
   end
+
+  it "validates the full lookup path offline" do
+    manager.config.secret("db")
+    ["bad prefix", "x" * 2048].each do |prefix|
+      manager.config.secret_prefix = prefix
+      expect { manager.validate! }.to(raise_error(AwsSecretsManager::ValidationError))
+    end
+    expect(sdk.api_requests).to(be_empty)
+  end
 end

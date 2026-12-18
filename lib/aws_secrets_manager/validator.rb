@@ -46,6 +46,8 @@ module AwsSecretsManager
       invalid! unless string?(id) && id.length <= 2048
       if id.start_with?("arn:")
         invalid! unless id.match?(%r{\Aarn:aws[a-z0-9-]*:secretsmanager:[a-z0-9-]+:\d{12}:secret:[\w/+=.@-]+\z})
+      else
+        invalid! unless id.match?(%r{\A[\w/+=.@-]+\z})
       end
       invalid! if secret.key?("region") && !region?(secret["region"])
       invalid! if secret.key?("version_id") && !secret["version_id"].to_s.length.between?(32, 64)

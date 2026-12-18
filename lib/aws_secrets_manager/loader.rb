@@ -21,6 +21,7 @@ module AwsSecretsManager
     def validate_exports!(definitions, settings)
       preview = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
       definitions.each do |item|
+        settings.identifier(item[:name])
         if (settings.strict || settings.require_prefix) && item.fetch(:prefix, settings.prefix).strip.empty?
           raise ValidationError, "An ENV prefix is required"
         end
