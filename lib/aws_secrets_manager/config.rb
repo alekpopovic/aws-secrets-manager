@@ -9,6 +9,7 @@ module AwsSecretsManager
     # Holds read options, credentials providers and secret definitions.
     class Configuration
       include Redacted
+      include ConfigurationValidator
 
       # Supported manager keyword options.
       OPTIONS = %i[max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
@@ -106,45 +107,6 @@ module AwsSecretsManager
         end
         Validator.validate_identity!("name" => identifier)
         identifier
-      end
-
-      def validate!
-        unless [max_secret_size, max_json_depth, max_env_keys].all? { |limit| limit.is_a?(Integer) && limit.positive? } && max_json_depth <= 100
-          raise ConfigurationError, "Invalid input limits"
-        end
-        unless [strict, require_prefix, require_allowlist].all? { |flag| [true, false].include?(flag) }
-          raise ConfigurationError, "Invalid ENV policy"
-        end
-        raise ConfigurationError, "Invalid secret prefix" unless secret_prefix.is_a?(String)
-        raise ConfigurationError, "Invalid stale window" unless Validator.duration?(stale_if_error)
-        raise ConfigurationError, "Invalid cache wait timeout" unless Validator.duration?(cache_wait_timeout)
-        unless (region.nil? || Validator.region?(region)) && (client.nil? || client.respond_to?(:get_secret_value)) &&
-            client_options.is_a?(Hash) && client_options.keys.all?(Symbol) &&
-            (!client_options.key?(:region) || Validator.region?(client_options[:region])) &&
-            (instrumentation_error.nil? || instrumentation_error.respond_to?(:call))
-          raise ConfigurationError, "Invalid AWS settings or telemetry callback"
-        end
-
-        unless concurrency.is_a?(Integer) && concurrency.between?(1, 32)
-          raise ConfigurationError, "Expected concurrency between 1 and 32"
-        end
-
-        raise ConfigurationError, "Invalid cache size" unless cache_size.is_a?(Integer) && cache_size.positive?
-        raise ConfigurationError, "Unknown missing key policy" unless [:keep, :remove, :raise].include?(on_missing)
-
-        unless protected_keys.is_a?(Array) && protected_keys.all? { |key| Validator.string?(key) }
-          raise ConfigurationError, "Invalid protected keys"
-        end
-
-        unless Validator.duration?(cache_ttl) && [true, false].include?(batch) &&
-            (instrumenter.nil? || instrumenter.respond_to?(:call))
-          raise ConfigurationError, "Invalid read options"
-        end
-
-        unless [true, false].include?(overwrite) && [:raise, :skip].include?(on_conflict) &&
-            prefix.is_a?(String) && client_options.is_a?(Hash)
-          raise ConfigurationError, "Invalid environment or SDK configuration"
-        end
       end
     end
 

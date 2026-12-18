@@ -98,4 +98,8 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
       end
     end
   end
+
+  it "rejects unknown SDK options without creating a client" do
+    expect { described_class.new(client_options: { retri_limit: 1 }) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+  end
 end
