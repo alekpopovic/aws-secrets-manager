@@ -2,24 +2,36 @@
 
 module AwsSecretsManager
   class Refresher
-    def initialize(interval, on_error, &after_reload)
-      unless interval.is_a?(Numeric) && interval.finite? && interval.positive? && on_error.respond_to?(:call)
-        raise ConfigurationError, "Expected a positive interval and error handler"
+    attr_reader :last_at, :error
+
+    def initialize(manager, interval:, on_error:, jitter: 0.1, &after_reload)
+      unless interval.is_a?(Numeric) && interval.finite? && interval.positive? &&
+          on_error.respond_to?(:call) && (0.0..0.5).cover?(jitter)
+        raise ConfigurationError, "Invalid refresh settings"
       end
 
       @mutex = Mutex.new
       @condition = ConditionVariable.new
       @thread = Thread.new do
-        while wait(interval)
+        delay = interval
+        while wait(delay * (1 + jitter * rand))
           begin
-            keys = AwsSecretsManager.reload!
+            keys = manager.reload!
+            @last_at = Time.now
+            @error = nil
+            delay = interval
+            after_reload&.call(keys) unless keys.empty?
           rescue StandardError => e
-            on_error.call(e.class)
-            next
+            @error = e.class
+            delay = [delay * 2, interval * 16].min
+            notify(on_error)
           end
-          after_reload&.call(keys) unless keys.empty?
         end
       end
+    end
+
+    def running?
+      @thread.alive?
     end
 
     def stop
@@ -32,6 +44,12 @@ module AwsSecretsManager
 
     private
 
+    def notify(handler)
+      handler.call(@error)
+    rescue StandardError
+      nil
+    end
+
     def wait(interval)
       @mutex.synchronize do
         @condition.wait(@mutex, interval) unless @stopped
@@ -40,24 +58,42 @@ module AwsSecretsManager
     end
   end
 
-  class << self
-    def start_refresh!(interval:, on_error:, &after_reload)
+  module Refresh
+    def start_refresh!(**options, &hook)
       validate!
       LOCK.synchronize do
-        raise ConfigurationError, "Refresh already running" if @refresher
+        raise ConfigurationError, "Refresh already running" if refresh_running?
 
-        @refresher = Refresher.new(interval, on_error, &after_reload)
+        @refresher = Refresher.new(self, **options, &hook)
+        @refresh_options = [options, hook]
         true
       end
     end
 
+    def restart_refresh!
+      options, hook = @refresh_options
+      raise ConfigurationError, "No previous refresh settings" unless options
+
+      stop_refresh!
+      start_refresh!(**options, &hook)
+    end
+
+    def refresh_running?
+      !!@refresher&.running?
+    end
+
+    def last_refresh_at
+      @refresher&.last_at
+    end
+
+    def last_refresh_error
+      @refresher&.error
+    end
+
     def stop_refresh!
-      worker = LOCK.synchronize do
-        current = @refresher
-        @refresher = nil
-        current
-      end
+      worker = LOCK.synchronize { @refresher }
       worker&.stop
+      LOCK.synchronize { @refresher = nil if @refresher.equal?(worker) }
     end
   end
 end

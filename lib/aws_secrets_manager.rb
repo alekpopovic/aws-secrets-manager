@@ -13,6 +13,7 @@ end
 module AwsSecretsManager
   LOCK = Monitor.new
   extend Config
+  extend Refresh
   extend Client
   extend GetSecretValue
 end

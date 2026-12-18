@@ -108,6 +108,7 @@ module AwsSecretsManager
 
     def reset!
       stop_refresh!
+      @refresh_options = nil
       LOCK.synchronize do
         @config = Configuration.new
         @load_token = nil
