@@ -11,7 +11,10 @@ if ENV.fetch("AWS_SECRETS_ENABLED", enabled.to_s) == "true"
     config.region = ENV.fetch("AWS_REGION", config.region)
 <% else -%>
     config.region = ENV.fetch("AWS_REGION"<%= ", #{options[:region].dump}" if options[:region] %>)
-    config.secret ENV.fetch("AWS_SECRET_NAME"<%= ", #{options[:secret].dump}" if options[:secret] %>), type: :key_value
+    config.secret ENV.fetch("AWS_SECRET_NAME"<%= ", #{options[:secret].dump}" if options[:secret] %>), type: :key_value<%= ", only: #{options[:only].map(&:dump).then { |keys| "[#{keys.join(", ")}]" }}" unless options[:only].empty? %>
+<% end -%>
+<% if options[:strict] -%>
+    config.strict = true
 <% end -%>
 <% if options[:prefix] -%>
     config.prefix = <%= options[:prefix].dump %>
