@@ -33,6 +33,7 @@ jobs:
         run: |
           ruby -r ./lib/aws_secrets_manager/version -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
           gem build aws_secrets_manager.gemspec --strict
+          ruby integration/package.rb ./*.gem
           gem install ./*.gem --no-document
           ruby -raws_secrets_manager -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
           sha256sum *.gem

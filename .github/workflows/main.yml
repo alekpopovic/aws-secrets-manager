@@ -46,9 +46,13 @@ jobs:
         run: bundle exec ruby -Ilib benchmark/scale.rb
       - run: bundle exec ruby -Ilib benchmark/regression.rb
       - run: |
-          gem build aws_secrets_manager.gemspec
-          gem install *.gem --no-document
+          gem build aws_secrets_manager.gemspec --strict
+          ruby integration/package.rb ./*.gem
+          gem install ./*.gem --no-document
+          cd "$RUNNER_TEMP"
           ruby -raws_secrets_manager -e 'puts AwsSecretsManager::VERSION'
+          aws-secrets-manager version
+          aws-secrets-manager validate -c "$GITHUB_WORKSPACE/examples/docker/secrets.yml"
       - if: matrix.ruby == '4.0'
         run: |
           gem install bundler-audit --no-document
