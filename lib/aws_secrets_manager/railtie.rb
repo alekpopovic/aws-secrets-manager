@@ -26,6 +26,10 @@ module AwsSecretsManager
       end
     end
 
+    rake_tasks do
+      load File.expand_path("../tasks/aws_secrets_manager.rake", __dir__)
+    end
+
     generators do
       require_relative "../generators/aws_secrets_manager/install_generator"
     end

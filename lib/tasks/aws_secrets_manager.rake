@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+namespace :aws_secrets_manager do
+  desc "Validate the configured secret definitions"
+  task validate: :environment do
+    AwsSecretsManager.validate!
+    puts "Configuration valid"
+  end
+
+  desc "List configured identifiers and types without reading values"
+  task list: :validate do
+    AwsSecretsManager.config.secrets.each { |item| puts "#{item[:type]} #{item[:name].dump}" }
+  end
+
+  desc "Check access to secret metadata"
+  task doctor: :validate do
+    AwsSecretsManager.config.secrets.each do |item|
+      present = AwsSecretsManager.exists?(item[:name], **item.slice(:region))
+      abort "Required secret unavailable" unless present || item[:optional]
+
+      puts present ? "Available" : "Optional secret missing"
+    end
+  end
+end

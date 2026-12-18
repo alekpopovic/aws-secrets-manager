@@ -27,4 +27,5 @@ Dir.mktmpdir do |root|
   AwsSecretsManager.load!
   abort "Boot failed" unless ENV["BOOT"] == "private" && events.size == 1
   abort "Sensitive event" if events.inspect.include?("private")
+  %w[validate list doctor].each { |name| Rake::Task["aws_secrets_manager:#{name}"].invoke }
 end
