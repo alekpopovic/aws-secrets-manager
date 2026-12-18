@@ -44,6 +44,8 @@ jobs:
         run: |
           test -n "$GEM_HOST_API_KEY"
           gem push *.gem
+      - name: Verify RubyGems download against the built artifact
+        run: ruby integration/verify_release.rb *.gem
       - name: Publish to GitHub Packages
         env:
           GEM_HOST_API_KEY: Bearer ${{ secrets.GITHUB_TOKEN }}
