@@ -54,6 +54,7 @@ module AwsSecretsManager
     end
 
     def reset!
+      stop_refresh!
       LOCK.synchronize do
         @config = Configuration.new
         @owned = {}
