@@ -50,3 +50,14 @@ RSpec.describe(AwsSecretsManager::Manager, "concurrent misses") do
     expect(manager.stats[:aws_requests]).to(eq(1))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Manager, "parallel reads") do
+  it "preserves ordering and reports errors" do
+    manager = described_class.new(concurrency: 2, region: "eu-west-1", client_options: { stub_responses: true })
+    manager.client.stub_responses(:get_secret_value, ->(ctx) { { secret_string: ctx.params[:secret_id] } })
+    %w[first second third].each { |id| manager.config.secret(id) }
+    expect(manager.fetch_all.values).to(eq(%w[first second third]))
+    manager.client.stub_responses(:get_secret_value, "AccessDeniedException")
+    expect { manager.load! }.to(raise_error(AwsSecretsManager::AccessDeniedError))
+  end
+end

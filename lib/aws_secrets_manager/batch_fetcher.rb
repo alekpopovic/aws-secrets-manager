@@ -5,7 +5,7 @@ module AwsSecretsManager
     private
 
     def read_uncached(definitions, settings)
-      return definitions.map { |secret| read_secret(secret, settings) } unless settings.batch
+      return read_singles(definitions, settings) unless settings.batch
 
       groups = definitions.each_index.group_by { |i| definitions[i][:region] }
       results = Array.new(definitions.size)
@@ -24,6 +24,30 @@ module AwsSecretsManager
         end
         single.each { |i| results[i] = read_secret(definitions[i], settings) }
       end
+      results
+    end
+
+    def read_singles(definitions, settings)
+      return definitions.map { |item| read_secret(item, settings) } if settings.concurrency == 1 || definitions.one?
+
+      results = Array.new(definitions.size)
+      work = Queue.new
+      definitions.each_index { |index| work << index }
+      work.close
+      errors = Queue.new
+      workers = Array.new([settings.concurrency, definitions.size].min) do
+        Thread.new do
+          while (index = work.pop)
+            results[index] = read_secret(definitions[index], settings)
+          end
+        rescue StandardError => e
+          errors << e
+          work.clear
+        end
+      end
+      workers.each(&:join)
+      raise errors.pop unless errors.empty?
+
       results
     end
 
