@@ -3,6 +3,8 @@
 module AwsSecretsManager
   # Groups requests by region and preserves caller order.
   module BatchFetcher
+    include BatchPlanner
+
     private
 
     def read_uncached(definitions, settings)
@@ -20,24 +22,6 @@ module AwsSecretsManager
         end
       end
       results
-    end
-
-    def grouped_tasks(definitions)
-      tasks = []
-      definitions.each_index.group_by { |index| definitions[index][:region] }.each_value do |indices|
-        batchable, single = indices.partition do |index|
-          !definitions[index][:version_id] && !definitions[index][:version_stage]
-        end
-        batchable.each_slice(20) do |slice|
-          if slice.uniq { |index| definitions[index][:name] }.size == slice.size
-            tasks << slice
-          else
-            single.concat(slice)
-          end
-        end
-        single.each { |index| tasks << [index] }
-      end
-      tasks
     end
 
     def run_tasks(tasks, limit, &operation)
