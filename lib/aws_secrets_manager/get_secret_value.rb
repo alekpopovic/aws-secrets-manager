@@ -45,12 +45,12 @@ module AwsSecretsManager
     def apply(definitions, overwrite:)
       writer = EnvWriter.new
       definitions.zip(read_many(definitions)).each do |secret, result|
-        writer.add(*result, { prefix: config.prefix }.merge(secret)) if result
+        writer.add(*result, { prefix: config.prefix, region: config.region }.merge(secret)) if result
       end
       LOCK.synchronize do
         @owned ||= {}
         changes = writer.write(overwrite: overwrite, on_conflict: config.on_conflict, owned: @owned)
-        @owned.merge!(changes)
+        changes.each { |key, value| @owned[key] = [writer.sources.fetch(key), value] }
         changes.keys
       end
     end

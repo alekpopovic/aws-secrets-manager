@@ -2,8 +2,11 @@
 
 module AwsSecretsManager
   class EnvWriter
+    attr_reader :sources
+
     def initialize
       @values = {}
+      @sources = {}
     end
 
     def add(name, value, secret = {})
@@ -12,6 +15,7 @@ module AwsSecretsManager
       pairs.each do |key, item|
         next if secret[:only] && !secret[:only].include?(key)
 
+        source = [secret[:region], secret.fetch(:name, name), key].map { |part| part&.dup&.freeze }
         key = secret.fetch(:mapping, {}).fetch(key, key)
         unless item.is_a?(String) || item.is_a?(Numeric) || item == true || item == false
           raise InvalidSecretFormatError, "Expected a scalar value"
@@ -20,6 +24,7 @@ module AwsSecretsManager
         raise EnvConflictError, "Duplicate environment key" if @values.key?(key)
         raise InvalidSecretFormatError, "ENV cannot store null bytes" if item.to_s.include?("\0")
 
+        @sources[key] = source
         @values[key] = item.to_s
       end
     end
@@ -27,7 +32,7 @@ module AwsSecretsManager
     def write(overwrite:, on_conflict: :raise, owned: {})
       LOCK.synchronize do
         pending = @values.reject do |key, value|
-          next false if overwrite || !ENV.key?(key) || owned[key] == ENV[key]
+          next false if overwrite || !ENV.key?(key) || owned[key] == [@sources[key], ENV[key]]
           next true if on_conflict == :skip || ENV[key] == value
 
           raise EnvConflictError, "Environment key already defined"

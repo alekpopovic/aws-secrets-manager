@@ -38,3 +38,14 @@ RSpec.describe(AwsSecretsManager, ".load!") do
     expect { described_class.validate! }.to(raise_error(AwsSecretsManager::ConfigurationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "ownership") do
+  include_context "stubbed AWS"
+
+  it "prevents a different source from replacing an earlier load" do
+    client.stub_responses(:get_secret_value, { secret_string: "first" }, { secret_string: "second" })
+    described_class.load!("first", as: "SHARED_ENV_KEY")
+    expect { described_class.load!("second", as: "SHARED_ENV_KEY") }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect(ENV["SHARED_ENV_KEY"]).to(eq("first"))
+  end
+end
