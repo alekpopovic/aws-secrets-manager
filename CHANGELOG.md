@@ -1,4 +1,7 @@
 ## [Unreleased]
+## [2.1.0]
+
+- Isolate locks, bound waits, group concurrent batches, add LRU, per-secret TTL and optional stale reads.
 ## [2.0.1]
 
 - Preserve rotation after reconfiguration and restrict missing-field cleanup to matching projections.
