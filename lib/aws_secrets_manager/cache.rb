@@ -6,24 +6,52 @@ module AwsSecretsManager
 
     def initialize
       @entries = {}
+      @hits = @misses = 0
     end
 
-    def lookup(key, ttl)
-      return yield if ttl.zero?
+    def invalidate(name)
+      LOCK.synchronize { @entries.delete_if { |key, _| key[:name] == name } }
+    end
 
-      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      cached = LOCK.synchronize do
-        @entries.delete_if { |_, entry| entry.first <= now }
-        @entries[key]
+    def stats
+      LOCK.synchronize do
+        expire
+        { cache_entries: @entries.size, cache_hits: @hits, cache_misses: @misses }
       end
-      return copy(cached.last) if cached
+    end
 
-      value = yield
-      LOCK.synchronize { @entries[copy(key)] = [now + ttl, copy(value)] } unless value.include?(nil)
-      value
+    def lookup(keys, settings)
+      return yield(keys) if settings.cache_ttl.zero?
+
+      found = LOCK.synchronize do
+        expire
+        @entries.slice(*keys)
+      end
+      missing = keys.uniq - found.keys
+      LOCK.synchronize do
+        @hits += keys.size - missing.size
+        @misses += missing.size
+      end
+      unless missing.empty?
+        results = yield(missing)
+        expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.cache_ttl
+        LOCK.synchronize do
+          missing.zip(results).each do |key, value|
+            found[key] = [expires, value]
+            @entries[key] = found[key] if value
+          end
+          @entries.shift while @entries.size > settings.cache_size
+        end
+      end
+      keys.map { |key| copy(found.fetch(key).last) }
     end
 
     private
+
+    def expire
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @entries.delete_if { |_, entry| entry.first <= now }
+    end
 
     def copy(value)
       case value

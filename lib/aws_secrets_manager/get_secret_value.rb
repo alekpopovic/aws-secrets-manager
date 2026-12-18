@@ -32,8 +32,26 @@ module AwsSecretsManager
       apply(Validator.call(definitions), settings, overwrite: settings.overwrite, configured: name.nil?)
     end
 
-    def reload!
+    def clear_cache!
       LOCK.synchronize { @cache = Cache.new }
+      true
+    end
+
+    def invalidate!(name)
+      LOCK.synchronize { @cache&.invalidate(name) }
+      true
+    end
+
+    def stats
+      LOCK.synchronize do
+        @cache ||= Cache.new
+        @cache.stats.merge(aws_requests: @requests || 0, refresh_running: refresh_running?,
+          last_refresh_success: last_refresh_at && last_refresh_error.nil?)
+      end
+    end
+
+    def reload!
+      clear_cache!
       load!
     end
 
@@ -63,14 +81,17 @@ module AwsSecretsManager
         check_revision!(settings)
         @cache ||= Cache.new
       end
-      key = [settings.client, settings.client_options, settings.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
-      cache.lookup(key, settings.cache_ttl) do
+      keys = definitions.map do |item|
+        settings.immutable(item.slice(:name, :type, :optional, :version_id, :version_stage)
+          .merge(region: item.fetch(:region, settings.region), revision: settings.revision))
+      end
+      cache.lookup(keys, settings) do |missing|
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
-          read_uncached(definitions, settings)
+          read_uncached(missing, settings)
         ensure
           elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-          report_event(settings, count: definitions.size, duration: elapsed, success: $!.nil?)
+          report_event(settings, count: missing.size, duration: elapsed, success: $!.nil?)
         end
       end
     end

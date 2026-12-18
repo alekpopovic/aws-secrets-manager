@@ -8,7 +8,7 @@ module AwsSecretsManager
     class Configuration
       include Redacted
 
-      OPTIONS = %i[on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -40,6 +40,7 @@ module AwsSecretsManager
         @overwrite = false
         @batch = false
         @cache_ttl = 0
+        @cache_size = 128
         @on_conflict = :raise
         @on_missing = :keep
         @prefix = ""
@@ -81,6 +82,7 @@ module AwsSecretsManager
       end
 
       def validate!
+        raise ConfigurationError, "Invalid cache size" unless cache_size.is_a?(Integer) && cache_size.positive?
         raise ConfigurationError, "Unknown missing key policy" unless [:keep, :remove, :raise].include?(on_missing)
 
         unless protected_keys.is_a?(Array) && protected_keys.all? { |key| Validator.string?(key) }
@@ -112,6 +114,7 @@ module AwsSecretsManager
         @load_token = nil
         @owned = {}
         @cache = Cache.new
+        @requests = 0
         clear_clients
       end
     end
@@ -124,6 +127,7 @@ module AwsSecretsManager
         @load_token = nil
         @owned = {}
         @cache = Cache.new
+        @requests = 0
         clear_clients
       end
     end

@@ -55,3 +55,21 @@ RSpec.describe(AwsSecretsManager, "telemetry") do
     expect { described_class.fetch("db") }.to(raise_error(AwsSecretsManager::AccessDeniedError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "cache controls") do
+  include_context "stubbed AWS"
+
+  it "reuses individual results, evicts and invalidates" do
+    described_class.config.cache_ttl = 60
+    described_class.config.cache_size = 2
+    client.stub_responses(:get_secret_value, secret_string: "ok")
+    described_class.fetch_all(%w[a b].map { |name| { name: name, type: :plaintext } })
+    described_class.fetch("a")
+    described_class.fetch("c")
+    expect(described_class.stats).to(include(cache_entries: 2, cache_hits: 1, aws_requests: 3))
+    described_class.invalidate!("c")
+    expect(described_class.stats[:cache_entries]).to(eq(1))
+    described_class.clear_cache!
+    expect(described_class.stats[:cache_entries]).to(eq(0))
+  end
+end
