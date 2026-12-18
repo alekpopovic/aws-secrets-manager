@@ -31,6 +31,5 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency("activesupport")
   spec.add_dependency("aws-sdk-secretsmanager")
-  spec.add_dependency("dry-validation")
   spec.add_dependency("zeitwerk")
 end

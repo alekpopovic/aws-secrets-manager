@@ -5,19 +5,14 @@ module AwsSecretsManager
     include Plaintext
     include KeyValue
 
-    def get_secret_value(secrets)
-      validator = Validator::Validate.new.call(secrets)
+    def get_secret_value(input)
+      raise ValidationError, "Expected a hash" unless input.is_a?(Hash)
 
-      raise Errors.validation_error(validator.errors.to_h) if validator.errors.any?
-
-      secrets[:secrets].each do |secret|
-        case secret[:type]
-        when Config::PLAINTEXT
-          then plaintext(name: secret[:name])
-        when Config::KEY_VALUE
-          then key_value(name: secret[:name])
+      Validator.call(input[:secrets] || input["secrets"]).each do |secret|
+        if secret[:type] == Config::PLAINTEXT
+          plaintext(name: secret[:name])
         else
-          raise Errors.secret_type_error
+          key_value(name: secret[:name])
         end
       end
     end

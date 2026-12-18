@@ -13,7 +13,7 @@ module AwsSecretsManager
         ENV[k.to_s.underscore.upcase] = v
       end
     rescue Aws::SecretsManager::Errors::ResourceNotFoundException
-      raise Errors.secret_not_exists_error(args[:name])
+      raise SecretNotFoundError, "Secret not found", cause: nil
     end
   end
 end

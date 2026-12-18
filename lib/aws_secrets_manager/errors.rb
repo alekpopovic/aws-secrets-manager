@@ -1,21 +1,17 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  class Error < StandardError; end
+  class ConfigurationError < Error; end
+  class ValidationError < Error; end
+  class SecretNotFoundError < Error; end
+  class InvalidSecretFormatError < Error; end
+  class AccessDeniedError < Error; end
+  class DecryptionError < Error; end
+  class EnvConflictError < Error; end
+  class FetchError < Error; end
+
   module Errors
-    class << self
-      class Error < StandardError; end
-
-      def validation_error(error)
-        Error.new(error)
-      end
-
-      def secret_type_error
-        Error.new("Only #{Config::PLAINTEXT} && #{Config::KEY_VALUE} secrets types is allowed!!!")
-      end
-
-      def secret_not_exists_error(secret_name)
-        Error.new("AWS Secrets Manager Secret #{secret_name} not exists!!!")
-      end
-    end
+    Error = AwsSecretsManager::Error
   end
 end

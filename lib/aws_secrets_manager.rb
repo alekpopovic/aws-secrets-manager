@@ -4,7 +4,7 @@ require "json"
 require "zeitwerk"
 require "aws-sdk-secretsmanager"
 require "active_support/inflector"
-require "dry-validation"
+require_relative "aws_secrets_manager/errors"
 
 loader = Zeitwerk::Loader.for_gem(warn_on_extra_files: false)
 loader.setup

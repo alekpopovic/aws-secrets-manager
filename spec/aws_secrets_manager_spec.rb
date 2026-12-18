@@ -21,7 +21,24 @@ RSpec.describe(AwsSecretsManager, ".get_secret_value") do
   end
 
   it "rejects missing names before calling AWS" do
-    expect { described_class.get_secret_value(secrets: [{ type: "plaintext" }]) }.to(raise_error(StandardError))
+    expect { described_class.get_secret_value(secrets: [{ type: "plaintext" }]) }.to(raise_error(AwsSecretsManager::ValidationError))
+    expect(client.api_requests).to(be_empty)
+  end
+end
+
+RSpec.describe(AwsSecretsManager, "input validation") do
+  include_context "stubbed AWS"
+
+  it "normalizes string keys" do
+    client.stub_responses(:get_secret_value, name: "example", secret_string: "value")
+    described_class.get_secret_value("secrets" => [{ "name" => "example", "type" => "plaintext" }])
+    expect(ENV["EXAMPLE"]).to(eq("value"))
+  end
+
+  it "validates all entries before fetching" do
+    [nil, [], [1], [{ name: "ok", type: :plaintext }, { name: "bad", type: :other }]].each do |input|
+      expect { described_class.get_secret_value(secrets: input) }.to(raise_error(AwsSecretsManager::ValidationError))
+    end
     expect(client.api_requests).to(be_empty)
   end
 end
