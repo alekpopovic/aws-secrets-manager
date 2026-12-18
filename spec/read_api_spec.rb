@@ -50,4 +50,15 @@ RSpec.describe(AwsSecretsManager::Manager, "read conveniences") do
       .to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
     expect { manager.config.secret("bad") { |s| s.string("") } }.to(raise_error(AwsSecretsManager::ValidationError))
   end
+
+  it "calls hooks outside the transaction only for changed projections" do
+    events = []
+    manager.config.secret("one", on_change: ->(keys) { events << keys })
+    manager.config.secret("two", on_change: ->(*) { raise "offline" })
+    sdk.stub_responses(:get_secret_value, secret_string: "ok")
+    manager.load!
+    manager.reload!
+    expect(events).to(eq([["ONE"]]))
+    expect { manager.fetch("x", on_change: false) }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
 end

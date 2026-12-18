@@ -18,7 +18,8 @@ module AwsSecretsManager
         scope.each { |source| @loads[source] = token }
       end
       writer, projections, loaded = stage(definitions, settings, configured)
-      @lock.synchronize do
+      notifications = []
+      changed = @lock.synchronize do
         check_revision!(settings)
         raise StaleLoadError, "Load superseded" unless scope.all? { |source| @loads[source] == token }
 
@@ -26,6 +27,10 @@ module AwsSecretsManager
         changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned,
           missing: configured ? settings.on_missing : :keep, scope: projections)
         changes.each do |key, value|
+          source = value.nil? ? @owned.fetch(key).first : writer.sources.fetch(key)
+          index = projections.index(source.last)
+          hook = definitions[index][:on_change] if index
+          notifications << [hook, key] if hook
           if value.nil?
             @owned.delete(key)
           else
@@ -35,6 +40,12 @@ module AwsSecretsManager
         @loaded = [settings.revision, loaded, writer.skipped_conflicts] if configured
         changes.keys
       end
+      notifications.group_by(&:first).each do |callback, pairs|
+        callback.call(pairs.map(&:last))
+      rescue StandardError
+        Instrumentation.emit(settings, :callback_error, success: false)
+      end
+      changed
     rescue EnvConflictError
       Instrumentation.emit(settings, :conflict, success: false)
       raise
