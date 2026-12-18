@@ -40,6 +40,11 @@ end
 RSpec.describe(AwsSecretsManager, "paths") do
   include_context "stubbed AWS"
 
+  it "propagates client lookup errors even when a field default is set" do
+    allow(client).to(receive(:get_secret_value).and_raise(KeyError, "client configuration"))
+    expect { described_class.dig("db", :port, default: 123) }.to(raise_error(KeyError, "client configuration"))
+  end
+
   it "distinguishes missing fields, nulls and invalid paths" do
     client.stub_responses(:get_secret_value, secret_string: '{"nested":[{"port":"123"},null]}')
     expect(described_class.dig("db", :nested, 0, :port, cast: :integer)).to(eq(123))

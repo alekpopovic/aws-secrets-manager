@@ -25,14 +25,14 @@ module AwsSecretsManager
         when Array then current.fetch(key)
         else raise InvalidSecretFormatError, "Cannot traverse scalar"
         end
+      rescue IndexError
+        return default unless default.equal?(UNSET)
+
+        raise SecretNotFoundError, "Missing JSON field", cause: nil
+      rescue TypeError
+        raise ValidationError, "Expected an integer array index", cause: nil
       end
       convert(value, cast)
-    rescue IndexError
-      return default unless default.equal?(UNSET)
-
-      raise SecretNotFoundError, "Missing JSON field", cause: nil
-    rescue TypeError
-      raise ValidationError, "Expected an integer array index", cause: nil
     end
 
     # Request AWS metadata without reading the secret value.
