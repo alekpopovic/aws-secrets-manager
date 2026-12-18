@@ -20,10 +20,10 @@ module AwsSecretsManager
       options = secret.slice(:version_id, :version_stage)
       response = @client.get_secret_value(secret_id: secret[:name], **options)
       [response.name || secret[:name], parse(response, secret[:type])]
-    rescue Aws::SecretsManager::Errors::ServiceError => e
-      return if secret[:optional] && e.code == "ResourceNotFoundException"
+    rescue Aws::SecretsManager::Errors::ServiceError => error
+      return if secret[:optional] && error.code == "ResourceNotFoundException"
 
-      raise ERRORS.fetch(e.code, FetchError), "AWS secret request failed", cause: nil
+      raise ERRORS.fetch(error.code, FetchError), "AWS secret request failed", cause: nil
     rescue Seahorse::Client::NetworkingError
       raise FetchError, "AWS network request failed", cause: nil
     end
@@ -45,8 +45,8 @@ module AwsSecretsManager
 
         [entry.name || id, parse(entry, secret[:type])]
       end
-    rescue Aws::SecretsManager::Errors::ServiceError => e
-      raise ERRORS.fetch(e.code, FetchError), "AWS batch request failed", cause: nil
+    rescue Aws::SecretsManager::Errors::ServiceError => error
+      raise ERRORS.fetch(error.code, FetchError), "AWS batch request failed", cause: nil
     rescue Seahorse::Client::NetworkingError
       raise FetchError, "AWS network request failed", cause: nil
     end

@@ -7,22 +7,22 @@ module AwsSecretsManager
     def read_uncached(definitions, settings)
       return read_singles(definitions, settings) unless settings.batch
 
-      groups = definitions.each_index.group_by { |i| definitions[i][:region] }
+      groups = definitions.each_index.group_by { |index| definitions[index][:region] }
       results = Array.new(definitions.size)
       groups.each do |region, indices|
-        batchable, single = indices.partition do |i|
-          !definitions[i][:version_id] && !definitions[i][:version_stage]
+        batchable, single = indices.partition do |index|
+          !definitions[index][:version_id] && !definitions[index][:version_stage]
         end
         batchable.each_slice(20) do |slice|
           items = definitions.values_at(*slice)
           if slice.size > 1 && items.uniq { |item| item[:name] }.size == items.size
             values = Fetcher.new(connection(region, settings)).batch(items)
-            slice.zip(values).each { |i, value| results[i] = value }
+            slice.zip(values).each { |index, value| results[index] = value }
           else
             single.concat(slice)
           end
         end
-        single.each { |i| results[i] = read_secret(definitions[i], settings) }
+        single.each { |index| results[index] = read_secret(definitions[index], settings) }
       end
       results
     end
@@ -40,8 +40,8 @@ module AwsSecretsManager
           while (index = work.pop)
             results[index] = read_secret(definitions[index], settings)
           end
-        rescue StandardError => e
-          errors << e
+        rescue StandardError => error
+          errors << error
           work.clear
         end
       end

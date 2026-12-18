@@ -23,8 +23,8 @@ module AwsSecretsManager
             @error = nil
             delay = interval
             after_reload&.call(keys) unless keys.empty?
-          rescue StandardError => e
-            @error = e.class
+          rescue StandardError => error
+            @error = error.class
             delay = [delay * 2, interval * 16].min
             notify(on_error)
           end

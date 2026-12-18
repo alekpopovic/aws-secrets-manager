@@ -6,9 +6,9 @@ module AwsSecretsManager
 
     def report_event(settings, **metadata)
       settings.instrumenter&.call(:fetch, **metadata)
-    rescue StandardError => e
+    rescue StandardError => error
       begin
-        settings.instrumentation_error&.call(e.class)
+        settings.instrumentation_error&.call(error.class)
       rescue StandardError
         nil
       end

@@ -11,8 +11,8 @@ module AwsSecretsManager
       settings = snapshot
       Validator.call([{ name: name, type: :plaintext, region: region }.compact])
       connection(region, settings).describe_secret(secret_id: name).to_h
-    rescue Aws::SecretsManager::Errors::ServiceError => e
-      raise Fetcher::ERRORS.fetch(e.code, FetchError), "AWS metadata request failed", cause: nil
+    rescue Aws::SecretsManager::Errors::ServiceError => error
+      raise Fetcher::ERRORS.fetch(error.code, FetchError), "AWS metadata request failed", cause: nil
     rescue Seahorse::Client::NetworkingError
       raise FetchError, "AWS network request failed", cause: nil
     end
