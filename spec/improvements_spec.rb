@@ -23,4 +23,11 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     expect { manager.load!("db", as: "ASM_DB") }.to(raise_error(AwsSecretsManager::EnvConflictError))
     expect(ENV["ASM_DB"]).to(eq("one"))
   end
+
+  it "preserves a working configuration when validating a proposal fails" do
+    before = manager.config
+    expect { manager.configure { |c| c.region = "bad" } }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    expect { manager.configure { |c| c.secret("") } }.to(raise_error(AwsSecretsManager::ValidationError))
+    expect(manager.config).to(equal(before))
+  end
 end

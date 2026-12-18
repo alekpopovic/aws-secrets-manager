@@ -157,6 +157,8 @@ module AwsSecretsManager
         candidate = config.dup
         yield candidate
         return if candidate.revision.equal?(config.revision)
+        candidate.validate!
+        Validator.call(candidate.secrets) unless candidate.secrets.empty?
         @config = candidate
         @loads = {}
         @cache = Cache.new

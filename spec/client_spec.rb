@@ -16,7 +16,7 @@ RSpec.describe(AwsSecretsManager, ".client") do
   end
 
   it "accepts a supplied client" do
-    custom = Object.new
+    custom = Aws::SecretsManager::Client.new(region: "eu-west-1", stub_responses: true)
     described_class.configure { |config| config.client = custom }
     expect(described_class.client).to(equal(custom))
   end
