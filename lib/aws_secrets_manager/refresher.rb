@@ -40,22 +40,24 @@ module AwsSecretsManager
     end
   end
 
-  def self.start_refresh!(interval:, on_error:, &after_reload)
-    validate!
-    LOCK.synchronize do
-      raise ConfigurationError, "Refresh already running" if @refresher
+  class << self
+    def start_refresh!(interval:, on_error:, &after_reload)
+      validate!
+      LOCK.synchronize do
+        raise ConfigurationError, "Refresh already running" if @refresher
 
-      @refresher = Refresher.new(interval, on_error, &after_reload)
-      true
+        @refresher = Refresher.new(interval, on_error, &after_reload)
+        true
+      end
     end
-  end
 
-  def self.stop_refresh!
-    worker = LOCK.synchronize do
-      current = @refresher
-      @refresher = nil
-      current
+    def stop_refresh!
+      worker = LOCK.synchronize do
+        current = @refresher
+        @refresher = nil
+        current
+      end
+      worker&.stop
     end
-    worker&.stop
   end
 end

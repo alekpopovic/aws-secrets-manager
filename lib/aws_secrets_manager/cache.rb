@@ -6,7 +6,7 @@ module AwsSecretsManager
       @entries = {}
     end
 
-    def fetch(key, ttl)
+    def lookup(key, ttl)
       return yield if ttl.zero?
 
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

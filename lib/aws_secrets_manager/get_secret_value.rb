@@ -59,7 +59,7 @@ module AwsSecretsManager
       config.validate!
       cache = LOCK.synchronize { @cache ||= Cache.new }
       key = [config.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
-      cache.fetch(key, config.cache_ttl) do
+      cache.lookup(key, config.cache_ttl) do
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
           read_uncached(definitions)
