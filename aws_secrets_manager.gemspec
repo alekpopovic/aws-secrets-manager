@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
   spec.metadata["source_code_uri"] = "https://github.com/alekpopovic/aws-secrets-manager"
   spec.metadata["changelog_uri"] = "https://github.com/alekpopovic/aws-secrets-manager/blob/main/CHANGELOG.md"
 
-  spec.files = Dir["lib/**/*"].select { |file| File.file?(file) } + %w[README.md CHANGELOG.md LICENSE.txt]
+  spec.files = Dir["lib/**/*", "sig/**/*.rbs"].select { |file| File.file?(file) } + %w[README.md CHANGELOG.md LICENSE.txt]
   spec.require_paths = ["lib"]
 
   spec.add_dependency("aws-sdk-secretsmanager", "~> 1.108")
