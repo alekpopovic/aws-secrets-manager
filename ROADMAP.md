@@ -7,6 +7,8 @@
 - 2.2 adds typed reads, nested paths, policy checks, plans, health and expanded events.
 - 2.3 includes CLI commands, Rails tasks, observability adapters and deployment examples.
 
+The 2.3 source also includes strict input parsing, bounded caches by payload bytes, regional failover, role providers, optional cache warming, schema validation, CLI diagnostics, Rack readiness, Rails reload integration and reproducible package checks.
+
 Milestones describe source changes. Check RubyGems for published versions.
 
 ## Release notes
@@ -18,7 +20,7 @@ Milestones describe source changes. Check RubyGems for published versions.
 - Register a RubyGems Trusted Publisher and verify the manual OIDC check.
 - Confirm an actual OIDC publication and the downloaded checksum before removing the token fallback.
 - Run the optional integration against a dedicated test account when a test secret and explicit profile are available.
-- Review mutation survivors and extend implementation type checking beyond the current core components.
+- Reassess equivalent mutations when the cache key contract changes. Steep checks all library files with local dependency signatures.
 
 ## Scope
 

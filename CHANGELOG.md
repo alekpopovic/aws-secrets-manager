@@ -2,6 +2,13 @@
 
 ## [2.3.0]
 
+- Separate the AWS lookup path from ENV aliases and protect rotation ownership on direct client changes.
+- Validate candidate configurations, reject duplicate keys, bound YAML input and detect known ENV collisions offline.
+- Add schema conversions, partial reads, cache-only workers, configurable byte limits and cache diagnostics.
+- Support optional role providers, regional read policies, deadlines, metadata and change notifications.
+- Improve health reporting, Rack readiness, Rails reload handling and CLI automation.
+- Expand CI to cover real framework examples, generated cache and ENV tests, package checks and API documentation.
+
 - Add CLI commands for configuration checks, diagnostics, previews and process startup, plus Rails tasks.
 - Add optional OpenTelemetry, Datadog, Prometheus and Sentry adapters.
 - Document migration, architecture, performance, troubleshooting and nine deployment examples.
