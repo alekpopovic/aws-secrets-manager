@@ -3,14 +3,16 @@
 module AwsSecretsManager
   # Reports timing and counts without names or values.
   module Instrumentation
-    # Dispatch a numeric event to a configured metrics adapter.
-    def self.emit(settings, event, count: 1, success: true, duration: 0.0)
-      settings.instrumenter&.call(event, count: count, success: success, duration: duration)
-    rescue StandardError => error
-      begin
-        settings.instrumentation_error&.call(error.class)
-      rescue StandardError
-        nil
+    class << self
+      # Dispatch a numeric event to a configured metrics adapter.
+      def emit(settings, event, count: 1, success: true, duration: 0.0)
+        settings.instrumenter&.call(event, count: count, success: success, duration: duration)
+      rescue StandardError => error
+        begin
+          settings.instrumentation_error&.call(error.class)
+        rescue StandardError
+          nil
+        end
       end
     end
 
