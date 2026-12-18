@@ -21,7 +21,7 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       id-token: write
       packages: write
       attestations: write
@@ -79,3 +79,7 @@ jobs:
           GEM_HOST_API_KEY: Bearer ${{ secrets.GITHUB_TOKEN }}
           OWNER: ${{ github.repository_owner }}
         run: gem push --host "https://rubygems.pkg.github.com/$OWNER" *.gem
+      - name: Attach the verified package and metadata to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes ./*.gem SHA256SUMS sbom.spdx.json
