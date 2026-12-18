@@ -27,6 +27,28 @@ module AwsSecretsManager
         @secrets << options.merge(name: name, type: type)
       end
 
+      def load_yaml(path, environment: nil)
+        require "yaml"
+
+        data = YAML.safe_load(File.read(path), aliases: false)
+        data = data.fetch(environment.to_s) if environment && data.is_a?(Hash)
+        unless data.is_a?(Hash) && (data.keys - %w[region prefix secrets]).empty?
+          raise ConfigurationError, "Expected region, prefix and secrets"
+        end
+
+        definitions = Validator.call(data.fetch("secrets"))
+        selected_region = data.fetch("region", region)
+        selected_prefix = data.fetch("prefix", prefix)
+        unless (selected_region.nil? || Validator.string?(selected_region)) && selected_prefix.is_a?(String)
+          raise ConfigurationError, "Invalid YAML options"
+        end
+        @region = selected_region
+        @prefix = selected_prefix
+        @secrets = definitions
+      rescue Psych::Exception, KeyError, SystemCallError
+        raise ConfigurationError, "Cannot load YAML configuration", cause: nil
+      end
+
       def validate!
         unless cache_ttl.is_a?(Numeric) && cache_ttl.finite? && cache_ttl >= 0 && [true, false].include?(batch) &&
             (instrumenter.nil? || instrumenter.respond_to?(:call))
