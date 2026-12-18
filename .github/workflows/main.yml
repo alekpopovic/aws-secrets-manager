@@ -62,6 +62,7 @@ jobs:
         if: matrix.ruby == '4.0'
         run: |
           bundle exec ruby -Ilib examples/ruby/read.rb
+          bundle exec ruby -Ilib integration/examples.rb
           gem install sinatra:4.2.2 puma:8.2.0 sidekiq:7.3.10 --no-document
           for framework in sinatra puma sidekiq; do ruby -Ilib integration/frameworks.rb "$framework"; done
       - name: Validate the Kubernetes Job and smoke test its image
