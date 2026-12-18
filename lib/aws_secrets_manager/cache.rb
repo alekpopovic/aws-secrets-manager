@@ -36,6 +36,7 @@ module AwsSecretsManager
     def lookup(keys, settings)
       return yield(keys) if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
 
+      @clock ||= settings.clock
       token = Object.new
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.cache_wait_timeout
       @lock.synchronize do
@@ -83,6 +84,7 @@ module AwsSecretsManager
           missing.zip(results).each do |key, value|
             ttl = key.fetch(:cache_ttl, settings.cache_ttl)
             ttl = settings.negative_cache_ttl unless value
+            ttl *= 1 - settings.ttl_jitter * settings.random.call if settings.ttl_jitter.positive?
             found[key] = CacheEntry.new(fetched_at + ttl, fetched_at + ttl + (value ? settings.stale_if_error : 0), value, string_bytes(value))
             next unless @busy[key]&.last == token
 
@@ -115,7 +117,7 @@ module AwsSecretsManager
     end
 
     def now
-      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @clock ? @clock.call : Process.clock_gettime(Process::CLOCK_MONOTONIC)
     end
 
     def expire

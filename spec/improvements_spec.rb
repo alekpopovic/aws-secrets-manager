@@ -138,4 +138,16 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     expect { manager.fetch("db") }.to(raise_error(AwsSecretsManager::SecretNotFoundError))
     expect(sdk.api_requests.size).to(eq(2))
   end
+
+  it "shortens TTL using injectable monotonic time and randomness" do
+    now = 0
+    manager.config.clock = -> { now }
+    manager.config.random = -> { 0.5 }
+    manager.config.ttl_jitter = 0.4
+    manager.config.cache_ttl = 10
+    sdk.stub_responses(:get_secret_value, secret_string: "x")
+    manager.fetch("db")
+    now = 8
+    expect(manager.stats[:cache_entries]).to(eq(0))
+  end
 end

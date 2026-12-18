@@ -13,6 +13,9 @@ module AwsSecretsManager
       end
       raise ConfigurationError, "Invalid secret prefix" unless secret_prefix.is_a?(String)
       raise ConfigurationError, "Invalid negative TTL" unless Validator.duration?(negative_cache_ttl)
+      unless Validator.duration?(ttl_jitter) && ttl_jitter <= 0.5 && random.respond_to?(:call) && clock.respond_to?(:call)
+        raise ConfigurationError, "Invalid cache timing"
+      end
       raise ConfigurationError, "Invalid stale window" unless Validator.duration?(stale_if_error)
       raise ConfigurationError, "Invalid cache wait timeout" unless Validator.duration?(cache_wait_timeout)
       unless (region.nil? || Validator.region?(region)) && (client.nil? || client.respond_to?(:get_secret_value)) &&
