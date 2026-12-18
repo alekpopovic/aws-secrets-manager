@@ -4,7 +4,8 @@ module AwsSecretsManager
   class EnvWriter
     attr_reader :sources
 
-    def initialize
+    def initialize(protected_keys = [])
+      @protected_keys = protected_keys.map(&:upcase)
       @values = {}
       @sources = {}
     end
@@ -21,6 +22,7 @@ module AwsSecretsManager
           raise InvalidSecretFormatError, "Expected a scalar value"
         end
         key = normalize("#{secret[:prefix]}#{key}")
+        raise EnvConflictError, "Protected environment key" if @protected_keys.include?(key)
         raise EnvConflictError, "Duplicate environment key" if @values.key?(key)
         raise InvalidSecretFormatError, "ENV cannot store null bytes" if item.to_s.include?("\0")
 

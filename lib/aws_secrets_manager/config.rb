@@ -6,7 +6,7 @@ module AwsSecretsManager
     KEY_VALUE = "key_value"
 
     class Configuration
-      OPTIONS = %i[region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -40,6 +40,7 @@ module AwsSecretsManager
         @cache_ttl = 0
         @on_conflict = :raise
         @prefix = ""
+        @protected_keys = %w[PATH HOME RUBYOPT RUBYLIB LD_PRELOAD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN].freeze
       end
 
       def secret(name, type: :plaintext, **options)
@@ -77,6 +78,10 @@ module AwsSecretsManager
       end
 
       def validate!
+        unless protected_keys.is_a?(Array) && protected_keys.all? { |key| Validator.string?(key) }
+          raise ConfigurationError, "Invalid protected keys"
+        end
+
         unless cache_ttl.is_a?(Numeric) && cache_ttl.finite? && cache_ttl >= 0 && [true, false].include?(batch) &&
             (instrumenter.nil? || instrumenter.respond_to?(:call))
           raise ConfigurationError, "Invalid read options"

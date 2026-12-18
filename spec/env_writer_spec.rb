@@ -46,3 +46,15 @@ RSpec.describe(AwsSecretsManager, "failed loads") do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager, "protected keys") do
+  include_context "stubbed AWS"
+
+  it "blocks creation even with overwrite enabled" do
+    ENV.delete("RUBYOPT")
+    described_class.config.overwrite = true
+    client.stub_responses(:get_secret_value, secret_string: "demo")
+    expect { described_class.load!("demo", as: "rubyopt") }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect(ENV).not_to(have_key("RUBYOPT"))
+  end
+end

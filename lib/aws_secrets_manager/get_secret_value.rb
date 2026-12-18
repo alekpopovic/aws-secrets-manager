@@ -59,7 +59,7 @@ module AwsSecretsManager
         check_revision!(settings)
         @load_token = Object.new
       end
-      writer = EnvWriter.new
+      writer = EnvWriter.new(settings.protected_keys)
       definitions.zip(read_many(definitions, settings)).each do |secret, result|
         writer.add(*result, { prefix: settings.prefix, region: settings.region }.merge(secret)) if result
       end
