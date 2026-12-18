@@ -6,6 +6,26 @@ Read plaintext, JSON and binary secrets in Ruby, Rails or Rack. Use `fetch` for 
 
 [Migration](MIGRATION.md) · [Architecture](ARCHITECTURE.md) · [Performance](PERFORMANCE.md) · [Troubleshooting](TROUBLESHOOTING.md) · [Roadmap](ROADMAP.md)
 
+[Configuration](CONFIGURATION.md) · [CLI](CLI.md) · [Caching](CACHING.md) · [Rotation](ROTATION.md) · [Observability](OBSERVABILITY.md) · [AWS IAM](AWS_IAM.md) · [Benchmarks](BENCHMARKS.md) · [FAQ](FAQ.md) · [API reference](https://www.alekpopovic.com/aws-secrets-manager/)
+
+## Typed reads
+
+```ruby
+require "aws_secrets_manager"
+
+manager = AwsSecretsManager::Manager.new(region: "eu-west-1", env_enabled: false,
+  cache_ttl: 120, client_options: { stub_responses: true })
+manager.config.secret("app/db", type: :key_value) do |fields|
+  fields.string(:host, required: true)
+  fields.integer(:port, default: 5432)
+end
+manager.client.stub_responses(:get_secret_value, secret_string: '{"host":"localhost"}')
+raise "Unexpected port" unless manager.fetch_all.fetch("app/db").fetch("port") == 5432
+manager.close
+```
+
+The example runs offline. Remove stub settings for AWS. See [Hanami](examples/hanami/secrets.rb) for a read-only provider and [ActiveRecord](examples/rails/rotation.rb) for a controlled connection change.
+
 ```mermaid
 flowchart LR
   Definitions --> Validation --> Cache
