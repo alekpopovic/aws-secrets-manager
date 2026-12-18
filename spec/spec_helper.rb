@@ -2,7 +2,8 @@
 
 require "simplecov"
 SimpleCov.start do
-  coverage :branch
+  coverage :branch, minimum: ENV["COVERAGE_GATE"] ? 95 : 0
+  coverage :line, minimum: ENV["COVERAGE_GATE"] ? 95 : 0
   skip "/spec/"
   cover "lib/**/*.rb"
 end
