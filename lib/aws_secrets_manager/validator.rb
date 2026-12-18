@@ -17,9 +17,10 @@ module AwsSecretsManager
           raise ValidationError, "Secret name is required"
         end
         type = secret["type"].to_s
-        raise ValidationError, "Unsupported secret type" unless %w[plaintext key_value].include?(type)
+        raise ValidationError, "Unsupported secret type" unless %w[plaintext key_value binary].include?(type)
 
-        { name: secret["name"], type: type }
+        options = secret.slice("version_id", "version_stage", "optional", "region").transform_keys(&:to_sym)
+        options.merge(name: secret["name"], type: type)
       end
     end
   end
