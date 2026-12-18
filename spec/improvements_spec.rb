@@ -14,4 +14,13 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
   ensure
     manager.stop_refresh!
   end
+
+  it "discards ENV ownership after direct client changes" do
+    sdk.stub_responses(:get_secret_value, secret_string: "one")
+    manager.load!("db", as: "ASM_DB")
+    manager.config.client = Aws::SecretsManager::Client.new(region: "eu-west-1", stub_responses: true)
+    manager.client.stub_responses(:get_secret_value, secret_string: "two")
+    expect { manager.load!("db", as: "ASM_DB") }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect(ENV["ASM_DB"]).to(eq("one"))
+  end
 end

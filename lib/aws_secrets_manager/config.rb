@@ -12,13 +12,16 @@ module AwsSecretsManager
 
       # Supported manager keyword options.
       OPTIONS = %i[max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
-      attr_reader :secrets, :revision
+      attr_reader :secrets, :revision, :source_revision
 
       OPTIONS.each do |field|
         attr_reader field
 
         define_method("#{field}=") do |value|
           @lock.synchronize do
+            if (field == :client && !client.equal?(value)) || (field == :client_options && client_options != value)
+              @source_revision = Object.new
+            end
             instance_variable_set("@#{field}", immutable(value))
             @revision = Object.new
           end
@@ -41,6 +44,7 @@ module AwsSecretsManager
       def initialize(lock = Monitor.new)
         @lock = lock
         @revision = Object.new
+        @source_revision = Object.new
         @client_options = {}.freeze
         @secrets = [].freeze
         @overwrite = false
@@ -153,7 +157,6 @@ module AwsSecretsManager
         candidate = config.dup
         yield candidate
         return if candidate.revision.equal?(config.revision)
-        @owned = {} unless candidate.client.equal?(config.client) && candidate.client_options == config.client_options
         @config = candidate
         @loads = {}
         @cache = Cache.new
