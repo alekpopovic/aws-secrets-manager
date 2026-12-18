@@ -14,19 +14,10 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.0.0"
 
-  spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["source_code_uri"] = "https://github.com/alekpopovic/aws-secrets-manager"
   spec.metadata["changelog_uri"] = "https://github.com/alekpopovic/aws-secrets-manager/blob/main/CHANGELOG.md"
 
-  gemspec = File.basename(__FILE__)
-
-  spec.files = IO.popen(["git", "ls-files", "-z"], chdir: __dir__, err: IO::NULL) do |ls|
-    ls.readlines("\x0", chomp: true).reject do |f|
-      (f == gemspec) ||
-        f.start_with?("bin/", "test/", "spec/", "features/", ".git", ".github", ".vscode", "appveyor", "Gemfile")
-    end
-  end
-
+  spec.files = Dir["lib/**/*"].select { |file| File.file?(file) } + %w[README.md CHANGELOG.md LICENSE.txt]
   spec.require_paths = ["lib"]
 
   spec.add_dependency("aws-sdk-secretsmanager", "~> 1.108")

@@ -3,6 +3,7 @@
 module AwsSecretsManager
   module Validator
     FIELDS = %w[name type version_id version_stage optional region as prefix mapping only flatten].freeze
+
     module_function
 
     def call(input)
