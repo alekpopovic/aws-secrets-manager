@@ -65,15 +65,15 @@ module AwsSecretsManager
     def health
       @lock.synchronize do
         configured = config.secrets.size
-        loaded = @loaded && @loaded.first.equal?(config.revision) ? @loaded.last : 0
-        status = if last_refresh_error
+        loaded, skipped = @loaded && @loaded.first.equal?(config.revision) ? @loaded.drop(1) : [0, 0]
+        status = if last_refresh_error || skipped.positive?
           :degraded
         elsif configured.zero? || loaded.zero?
           :unloaded
         else
           :healthy
         end
-        stats.merge(status: status, configured_secrets: configured, loaded_secrets: loaded)
+        stats.merge(status: status, skipped_conflicts: skipped, configured_secrets: configured, loaded_secrets: loaded)
       end
     end
 

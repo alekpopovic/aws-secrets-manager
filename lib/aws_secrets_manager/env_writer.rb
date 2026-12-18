@@ -7,7 +7,7 @@ module AwsSecretsManager
     include ConflictDetector
     include KeyNormalizer
 
-    attr_reader :sources
+    attr_reader :sources, :skipped_conflicts
 
     def initialize(protected_keys = [], max_keys: 1000)
       @max_keys = max_keys
@@ -44,6 +44,7 @@ module AwsSecretsManager
     def write(overwrite:, on_conflict: :raise, owned: {}, missing: :keep, scope: [])
       LOCK.synchronize do
         pending = resolve_conflicts(overwrite, on_conflict, owned, missing, scope)
+        @skipped_conflicts = @values.count { |key, value| !pending.key?(key) && ENV[key] != value }
         previous = pending.keys.to_h { |key| [key, ENV[key]] }
         begin
           ENV.update(pending)

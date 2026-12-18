@@ -61,7 +61,7 @@ module AwsSecretsManager
             @owned[key] = [writer.sources.fetch(key), value]
           end
         end
-        @loaded = [settings.revision, loaded] if configured
+        @loaded = [settings.revision, loaded, writer.skipped_conflicts] if configured
         changes.keys
       end
     rescue EnvConflictError

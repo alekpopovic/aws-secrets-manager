@@ -38,4 +38,16 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     expect { manager.load! }.to(raise_error(AwsSecretsManager::EnvConflictError))
     expect(sdk.api_requests).to(be_empty)
   end
+
+  it "reports skipped conflicts separately from identical values" do
+    manager.config.on_conflict = :skip
+    manager.config.secret("demo")
+    ENV["DEMO"] = "different"
+    sdk.stub_responses(:get_secret_value, secret_string: "ok")
+    manager.load!
+    expect(manager.health).to(include(status: :degraded, skipped_conflicts: 1))
+    ENV["DEMO"] = "ok"
+    manager.load!
+    expect(manager.health).to(include(status: :healthy, skipped_conflicts: 0))
+  end
 end
