@@ -122,9 +122,9 @@ module AwsSecretsManager
         candidate = config.dup
         yield candidate
         return if candidate.revision.equal?(config.revision)
+        @owned = {} unless candidate.client.equal?(config.client) && candidate.client_options == config.client_options
         @config = candidate
         @loads = {}
-        @owned = {}
         @cache = Cache.new
         @requests = 0
         clear_clients
