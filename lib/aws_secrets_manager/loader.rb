@@ -5,9 +5,12 @@ module AwsSecretsManager
     private
 
     def apply(definitions, settings, overwrite:, configured: false)
-      token = LOCK.synchronize do
+      scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), item[:name]] })
+      token = Object.new
+      LOCK.synchronize do
         check_revision!(settings)
-        @load_token = Object.new
+        @loads ||= {}
+        scope.each { |source| @loads[source] = token }
       end
       writer = EnvWriter.new(settings.protected_keys)
       definitions.zip(read_many(definitions, settings)).each do |secret, result|
@@ -15,10 +18,9 @@ module AwsSecretsManager
       end
       LOCK.synchronize do
         check_revision!(settings)
-        raise StaleLoadError, "Load superseded" unless token.equal?(@load_token)
+        raise StaleLoadError, "Load superseded" unless scope.all? { |source| @loads[source] == token }
 
         @owned ||= {}
-        scope = definitions.map { |item| [item.fetch(:region, settings.region), item[:name]] }
         changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned,
           missing: configured ? settings.on_missing : :keep, scope: scope)
         changes.each do |key, value|
@@ -30,6 +32,8 @@ module AwsSecretsManager
         end
         changes.keys
       end
+    ensure
+      LOCK.synchronize { @loads&.delete_if { |_, current| current == token } }
     end
   end
 end

@@ -119,7 +119,7 @@ module AwsSecretsManager
         yield candidate
         return if candidate.revision.equal?(config.revision)
         @config = candidate
-        @load_token = nil
+        @loads = {}
         @owned = {}
         @cache = Cache.new
         @requests = 0
@@ -133,7 +133,7 @@ module AwsSecretsManager
       @refresh_options = nil
       LOCK.synchronize do
         @config = Configuration.new
-        @load_token = nil
+        @loads = {}
         @owned = {}
         @cache = Cache.new
         @requests = 0

@@ -78,7 +78,7 @@ module AwsSecretsManager
       LOCK.synchronize do
         clear_clients
         clear_cache!
-        @load_token = nil
+        @loads = {}
         @requests = 0
       end
       restart_refresh! if @refresh_options && !refresh_running?

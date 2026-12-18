@@ -66,3 +66,32 @@ RSpec.describe(AwsSecretsManager::Manager, "parallel reads") do
     expect { manager.load! }.to(raise_error(AwsSecretsManager::AccessDeniedError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "overlapping loads") do
+  include_context "stubbed AWS"
+
+  ["alpha", "beta"].each do |second|
+    it "handles a concurrent write for #{second}" do
+      started = Queue.new
+      release = Queue.new
+      client.stub_responses(:get_secret_value, lambda do |_|
+        started << true
+        release.pop
+        { secret_string: "first" }
+      end, { secret_string: "second" })
+      task = Thread.new do
+        described_class.load!("alpha")
+      rescue AwsSecretsManager::StaleLoadError
+        :stale
+      end
+      Timeout.timeout(3) { started.pop }
+      described_class.load!(second)
+      release << true
+      expect(task.value).to(eq(second == "alpha" ? :stale : ["ALPHA"]))
+      expect(ENV[second.upcase]).to(eq("second"))
+    ensure
+      release << true
+      task&.join
+    end
+  end
+end
