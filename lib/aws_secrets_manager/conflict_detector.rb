@@ -28,9 +28,9 @@ module AwsSecretsManager
 
     def classify(key, value, overwrite, on_conflict, owned)
       return :create unless ENV.key?(key)
-      return :skip if ENV[key] == value
-      return :update if overwrite || (owned.key?(key) && owned[key].last == ENV[key] &&
-        owned[key].first.first(3) == @sources[key].first(3))
+      return :skip if ENV.fetch(key) == value
+      return :update if overwrite || (owned.key?(key) && owned.fetch(key).last == ENV.fetch(key) &&
+        owned.fetch(key).first.first(3) == @sources.fetch(key).first(3))
 
       on_conflict == :skip ? :skip : :conflicts
     end

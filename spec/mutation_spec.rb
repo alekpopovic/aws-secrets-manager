@@ -43,3 +43,45 @@ RSpec.describe(AwsSecretsManager::ConflictDetector) do
     expect(writer.plan(overwrite: false)[:skip]).to(eq(["FIELD"]))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Cache, "in-flight invalidation") do
+  it "detaches identical uncached leaders before a nested lookup" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.coalesce = true
+    key = [{ name: "x" }]
+    subject.lookup(key, settings) do
+      subject.invalidate("x")
+      expect(subject.lookup(key, settings) { ["new"] }).to(eq(["new"]))
+      ["old"]
+    end
+  end
+
+  it "wakes the correct waiter without detaching unrelated fills" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.cache_ttl = 10
+    keys = [{ name: "one" }, { name: "two" }]
+    subject.lookup(keys, settings) do
+      waiter = Thread.new { subject.lookup([keys.first], settings) { ["new"] } }
+      Timeout.timeout(1) { Thread.pass until waiter.status == "sleep" }
+      subject.invalidate("one")
+      expect(Timeout.timeout(1) { waiter.value }).to(eq(["new"]))
+      ["old", "other"]
+    ensure
+      waiter&.kill&.join
+    end
+    expect(subject.lookup(keys, settings)).to(eq(["new", "other"]))
+  end
+end
+
+RSpec.describe(AwsSecretsManager::RefreshSchedule) do
+  it "bounds exponential delays and resets jitter" do
+    schedule = described_class.new(2, 0.5, random: -> { 0.25 })
+    expect(schedule.delay).to(eq(2.25))
+    [4, 8, 16, 32, 32].each do |base|
+      schedule.backoff
+      expect(schedule.delay).to(eq(base * 1.125))
+    end
+    schedule.reset
+    expect(schedule.delay).to(eq(2.25))
+  end
+end
