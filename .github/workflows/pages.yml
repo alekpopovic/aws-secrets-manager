@@ -1,0 +1,40 @@
+name: API documentation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["lib/**", "sig/**", ".yardopts", "README.md", ".github/workflows/pages.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: api-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      QUALITY_TOOLS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+          cache-version: quality
+      - run: bundle exec yard doc --fail-on-warning
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: doc
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: publish
