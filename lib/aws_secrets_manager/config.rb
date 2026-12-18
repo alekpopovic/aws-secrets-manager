@@ -13,6 +13,7 @@ module AwsSecretsManager
 
       OPTIONS.each do |field|
         attr_reader field
+
         define_method("#{field}=") do |value|
           LOCK.synchronize do
             instance_variable_set("@#{field}", immutable(value))

@@ -32,7 +32,9 @@ RSpec.describe(AwsSecretsManager, "worker lifecycle") do
     events = Queue.new
     described_class.config.secret("worker")
     client.stub_responses(:get_secret_value, secret_string: "ok")
-    described_class.start_refresh!(interval: 0.02, on_error: ->(e) { events << e; raise "handler" }) { raise "hook" }
+    described_class.start_refresh!(interval: 0.02, on_error: ->(e) {
+                                                               events << e
+                                                               raise "handler" }) { raise "hook" }
     Timeout.timeout(3) { expect(events.pop).to(eq(RuntimeError)) }
     expect(described_class.last_refresh_at).to(be_a(Time))
     expect(described_class.refresh_running?).to(be(true))

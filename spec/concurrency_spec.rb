@@ -36,7 +36,10 @@ RSpec.describe(AwsSecretsManager, "configuration snapshots") do
     described_class.config.secret("demo", type: :key_value, only: names)
     names.clear
     expect(described_class.config.secrets.first[:only]).to(eq(["host"]))
-    expect { described_class.configure { |c| c.region = "changed"; raise "stop" } }.to(raise_error("stop"))
+    expect {
+      described_class.configure { |c|
+               c.region = "changed"
+               raise "stop" } }.to(raise_error("stop"))
     expect(described_class.config.region).to(be_nil)
   end
 end
@@ -44,7 +47,9 @@ end
 RSpec.describe(AwsSecretsManager::Manager, "concurrent misses") do
   it "shares a cold read across threads" do
     manager = described_class.new(region: "eu-west-1", client_options: { stub_responses: true }, cache_ttl: 30)
-    manager.client.stub_responses(:get_secret_value, ->(_) { sleep(0.03); { secret_string: "shared" } })
+    manager.client.stub_responses(:get_secret_value, ->(_) {
+                                                       sleep(0.03)
+                                                       { secret_string: "shared" } })
     tasks = Array.new(12) { Thread.new { manager.fetch("same") } }
     expect(Timeout.timeout(3) { tasks.map(&:value).uniq }).to(eq(["shared"]))
     expect(manager.stats[:aws_requests]).to(eq(1))

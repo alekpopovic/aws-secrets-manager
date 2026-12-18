@@ -2,6 +2,7 @@
 
 require "simplecov"
 SimpleCov.start do
+  coverage :branch
   skip "/spec/"
   cover "lib/**/*.rb"
 end
