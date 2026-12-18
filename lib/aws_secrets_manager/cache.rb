@@ -10,7 +10,7 @@ module AwsSecretsManager
       @entries = {}
       @busy = {}
       @ready = @lock.new_cond
-      @hits = @misses = 0
+      @hits = @misses = @evictions = 0
     end
 
     # Drop all versions of one name, including pending cache fills.
@@ -26,7 +26,7 @@ module AwsSecretsManager
     def stats
       @lock.synchronize do
         expire
-        { cache_entries: @entries.size, cache_hits: @hits, cache_misses: @misses }
+        { cache_entries: @entries.size, cache_evictions: @evictions, cache_hits: @hits, cache_misses: @misses }
       end
     end
 
@@ -45,6 +45,7 @@ module AwsSecretsManager
       end
       found = @lock.synchronize do
         expire
+        keys.uniq.each { |key| @entries[key] = @entries.delete(key) if @entries.key?(key) }
         @entries.slice(*keys)
       end
       missing = keys.uniq - found.keys
@@ -60,7 +61,10 @@ module AwsSecretsManager
             found[key] = [expires, value]
             @entries[key] = found[key] if value && @busy[key]&.last == token
           end
-          @entries.shift while @entries.size > settings.cache_size
+          while @entries.size > settings.cache_size
+            @entries.shift
+            @evictions += 1
+          end
         end
       end
       keys.map { |key| copy(found.fetch(key).last) }

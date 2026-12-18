@@ -66,7 +66,9 @@ RSpec.describe(AwsSecretsManager, "cache controls") do
     described_class.fetch_all(%w[a b].map { |name| { name: name, type: :plaintext } })
     described_class.fetch("a")
     described_class.fetch("c")
-    expect(described_class.stats).to(include(cache_entries: 2, cache_hits: 1, aws_requests: 3))
+    described_class.fetch("a")
+    expect(described_class.stats[:cache_evictions]).to(eq(1))
+    expect(described_class.stats).to(include(cache_entries: 2, cache_hits: 2, aws_requests: 3))
     described_class.invalidate!("c")
     expect(described_class.stats[:cache_entries]).to(eq(1))
     described_class.clear_cache!
