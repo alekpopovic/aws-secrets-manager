@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "tempfile"
+require "aws_secrets_manager/cli"
 
 RSpec.describe(AwsSecretsManager::Manager, "additional failure boundaries") do
   let(:manager) { described_class.new(region: "eu-west-1", client_options: { stub_responses: true }) }
@@ -51,5 +52,31 @@ RSpec.describe(AwsSecretsManager::Manager, "additional failure boundaries") do
     expect(manager.fetch("demo")).to(eq("ok"))
     manager.config.operation_timeout = 1.0e-12
     expect { manager.fetch("demo") }.to(raise_error(AwsSecretsManager::TransientError))
+  end
+end
+
+RSpec.describe(AwsSecretsManager::Cache, "invalidation races") do
+  it "keeps a new generation when a superseded read is denied" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.cache_ttl = 30
+    key = [{ name: "x" }]
+    expect do
+      subject.lookup(key, settings) do
+        subject.invalidate("x")
+        subject.lookup(key, settings) { ["fresh"] }
+        raise AwsSecretsManager::AccessDeniedError
+      end
+    end.to(raise_error(AwsSecretsManager::AccessDeniedError))
+    expect(subject.lookup(key, settings)).to(eq(["fresh"]))
+  end
+end
+
+RSpec.describe(AwsSecretsManager::Manager, "empty state") do
+  it "can invalidate before a first load" do
+    manager = described_class.new
+    expect(manager.invalidate!("x")).to(be(true))
+    expect { manager.load!("demo", as: "HOME") }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect(AwsSecretsManager::CLI.new(manager).run(["--version", "--quiet"])).to(eq(0))
+    expect { AwsSecretsManager::StrictJSON.new.tap { |json| 2.times { json["x"] = 1 } } }.to(raise_error(JSON::ParserError))
   end
 end

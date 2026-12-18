@@ -79,3 +79,37 @@ RSpec.describe(AwsSecretsManager::Railtie, "config_for") do
     expect(AwsSecretsManager.config.secrets.first[:name]).to(eq("db"))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Railtie, "reload hooks") do
+  it "registers hooks only when requested and avoids duplicate workers" do
+    callbacks = {}
+    reloader = double("reloader")
+    allow(reloader).to(receive(:before_class_unload) { |&block| callbacks[:stop] = block })
+    allow(reloader).to(receive(:to_prepare) { |&block| callbacks[:start] = block })
+    options = ActiveSupport::OrderedOptions.new
+    options.config_for = :asm
+    app = double("app", config: double("settings", aws_secrets_manager: options), reloader: reloader,
+      config_for: { secrets: [{ name: "test", type: "plaintext" }] })
+    allow(Rails).to(receive(:application).and_return(app))
+    hooks = described_class.initializers.select { |item| item.name.to_s.start_with?("aws_secrets_manager.") }
+    initialize_app = -> { hooks.each { |item| item.run(app) } }
+    initialize_app.call
+    options.enabled = false
+    initialize_app.call
+    expect(callbacks).to(be_empty)
+    options.enabled = true
+    options.refresh = { interval: 60, on_error: ->(*) {} }
+    initialize_app.call
+    2.times { callbacks.fetch(:start).call }
+    expect(AwsSecretsManager.refresh_running?).to(be(true))
+    callbacks.fetch(:stop).call
+    expect(AwsSecretsManager.refresh_running?).to(be(false))
+  end
+end
+
+RSpec.describe(AwsSecretsManager::Generators::InstallGenerator, "strict") do
+  it "refuses strict startup without a selection" do
+    generator = described_class.new([], strict: true)
+    expect { generator.create_initializer }.to(raise_error(Thor::Error))
+  end
+end
