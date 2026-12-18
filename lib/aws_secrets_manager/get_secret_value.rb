@@ -7,11 +7,13 @@ module AwsSecretsManager
     include Loader
     include Metadata
 
+    # Read one secret without modifying ENV. Returns nil for an optional missing secret.
     def fetch(name, type: :plaintext, **options)
       definition = Validator.call([options.merge(name: name, type: type)]).first
       read_many([definition]).first&.last
     end
 
+    # Return values indexed by unique secret names, preserving input order.
     def fetch_all(secrets = nil)
       settings = snapshot
       definitions = Validator.call(secrets || settings.secrets)
@@ -21,28 +23,33 @@ module AwsSecretsManager
       names.zip(read_many(definitions, settings).map { |result| result&.last }).to_h
     end
 
+    # Check all configured definitions without contacting AWS.
     def validate!
       config.validate!
       Validator.call(config.secrets)
       true
     end
 
+    # Validate, stage and apply values. Returns an array of changed ENV names.
     def load!(name = nil, type: :plaintext, **options)
       settings = snapshot
       definitions = name ? [options.merge(name: name, type: type)] : settings.secrets
       apply(Validator.call(definitions), settings, overwrite: settings.overwrite, configured: name.nil?)
     end
 
+    # Discard cached reads.
     def clear_cache!
       LOCK.synchronize { @cache = Cache.new }
       true
     end
 
+    # Evict cached versions of the specified secret.
     def invalidate!(name)
       LOCK.synchronize { @cache&.invalidate(name) }
       true
     end
 
+    # Return cache and request counts and refresh status without secret data.
     def stats
       LOCK.synchronize do
         @cache ||= Cache.new
@@ -51,11 +58,13 @@ module AwsSecretsManager
       end
     end
 
+    # Discard cached results and reload configured definitions.
     def reload!
       clear_cache!
       load!
     end
 
+    # Legacy loader that allows overwrites except protected names.
     def get_secret_value(input)
       raise ValidationError, "Expected a hash" unless input.is_a?(Hash)
 

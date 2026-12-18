@@ -61,6 +61,7 @@ module AwsSecretsManager
   end
 
   module Refresh
+    # Poll configured secrets in the background. The block receives changed key names.
     def start_refresh!(**options, &hook)
       validate!
       LOCK.synchronize do
@@ -72,6 +73,7 @@ module AwsSecretsManager
       end
     end
 
+    # Rebuild process-local resources and resume polling after a fork.
     def after_fork!
       LOCK.synchronize do
         clear_clients
@@ -82,6 +84,7 @@ module AwsSecretsManager
       restart_refresh! if @refresh_options && !refresh_running?
     end
 
+    # Restart polling with previously supplied options.
     def restart_refresh!
       options, hook = @refresh_options
       raise ConfigurationError, "No previous refresh settings" unless options
@@ -90,18 +93,22 @@ module AwsSecretsManager
       start_refresh!(**options, &hook)
     end
 
+    # Return true when the poller is alive.
     def refresh_running?
       !!@refresher&.running?
     end
 
+    # Return the time of the last successful reload.
     def last_refresh_at
       @refresher&.last_at
     end
 
+    # Return the last failure class, or nil.
     def last_refresh_error
       @refresher&.error
     end
 
+    # Signal shutdown and wait for any active refresh to finish.
     def stop_refresh!
       worker = LOCK.synchronize { @refresher }
       worker&.stop

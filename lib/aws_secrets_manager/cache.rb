@@ -19,6 +19,7 @@ module AwsSecretsManager
       end
     end
 
+    # Return cache and request counts and refresh status without secret data.
     def stats
       LOCK.synchronize do
         expire

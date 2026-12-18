@@ -107,10 +107,12 @@ module AwsSecretsManager
       end
     end
 
+    # Return this manager’s configuration.
     def config
       LOCK.synchronize { @config ||= Configuration.new }
     end
 
+    # Apply a configuration block. Exceptions discard the proposed changes.
     def configure
       LOCK.synchronize do
         candidate = config.dup
@@ -125,6 +127,7 @@ module AwsSecretsManager
       end
     end
 
+    # Stop polling and clear configuration and cache without deleting ENV values.
     def reset!
       stop_refresh!
       @refresh_options = nil

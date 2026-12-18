@@ -62,3 +62,4 @@ jobs:
       - run: bundle exec steep check -j 2
       - run: bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::EnvWriter#normalize'
       - run: bundle exec reek --smell UncommunicativeVariableName lib
+      - run: bundle exec yard doc --fail-on-warning

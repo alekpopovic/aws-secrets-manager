@@ -16,6 +16,7 @@ gem "benchmark-ips", require: false
 if ENV["QUALITY_TOOLS"] == "1"
   gem "rbs", "~> 4.3", require: false
   gem "steep", "~> 2.2", require: false
+  gem "yard", "~> 0.9.47", require: false
   gem "reek", "~> 6.5", require: false
   gem "mutant-rspec", "~> 0.17.1", require: false
 end
