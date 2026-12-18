@@ -4,7 +4,7 @@ module AwsSecretsManager
   module GetSecretValue
     def fetch(name, type: :plaintext, **options)
       definition = Validator.call([options.merge(name: name, type: type)]).first
-      read_secret(definition)&.last
+      read_many([definition]).first&.last
     end
 
     def fetch_all(secrets = config.secrets)
@@ -28,6 +28,7 @@ module AwsSecretsManager
     end
 
     def reload!
+      LOCK.synchronize { @cache = Cache.new }
       load!
     end
 
@@ -55,6 +56,21 @@ module AwsSecretsManager
     end
 
     def read_many(definitions)
+      config.validate!
+      cache = LOCK.synchronize { @cache ||= Cache.new }
+      key = [config.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
+      cache.fetch(key, config.cache_ttl) do
+        start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        begin
+          read_uncached(definitions)
+        ensure
+          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+          config.instrumenter&.call(:fetch, count: definitions.size, duration: elapsed, success: $!.nil?)
+        end
+      end
+    end
+
+    def read_uncached(definitions)
       return definitions.map { |secret| read_secret(secret) } unless config.batch
 
       definitions.each_slice(20).flat_map do |group|

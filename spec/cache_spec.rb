@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+RSpec.describe(AwsSecretsManager, "cache") do
+  include_context "stubbed AWS"
+
+  it "isolates cache entries from callers and reports only metadata" do
+    events = []
+    described_class.configure do |config|
+      config.cache_ttl = 30
+      config.instrumenter = ->(event, **data) { events << [event, data] }
+    end
+    client.stub_responses(:get_secret_value, secret_string: '{"nested":["secret"]}')
+    described_class.fetch("db", type: :key_value)["nested"].first.clear
+    expect(described_class.fetch("db", type: :key_value)["nested"]).to(eq(["secret"]))
+    expect(client.api_requests.size).to(eq(1))
+    expect(events).to(match([[:fetch, { count: 1, duration: kind_of(Float), success: true }]]))
+  end
+
+  it "expires entries and bypasses cache on reload" do
+    described_class.config.cache_ttl = 60
+    described_class.config.secret("example")
+    allow(Process).to(receive(:clock_gettime).and_call_original)
+    now = 0
+    allow(Process).to(receive(:clock_gettime).with(Process::CLOCK_MONOTONIC) { now })
+    client.stub_responses(:get_secret_value, { secret_string: "a" }, { secret_string: "b" }, { secret_string: "c" })
+    described_class.load!
+    now = 61
+    described_class.load!
+    expect(ENV["EXAMPLE"]).to(eq("b"))
+    described_class.reload!
+    expect(ENV["EXAMPLE"]).to(eq("c"))
+  end
+end
