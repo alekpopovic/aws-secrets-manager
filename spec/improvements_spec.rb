@@ -112,4 +112,14 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     sdk.stub_responses(:get_secret_value, secret_string: "value")
     expect(manager.fetch("demo")).to(eq("value"))
   end
+
+  it "subtracts evictions and invalidations from retained bytes" do
+    manager.config.cache_size = 1
+    manager.config.cache_ttl = 60
+    sdk.stub_responses(:get_secret_value, secret_string: "x")
+    %w[first b].each { |name| manager.fetch(name) }
+    expect(manager.stats[:cached_string_bytes]).to(eq(2))
+    manager.invalidate!("b")
+    expect(manager.stats[:cached_string_bytes]).to(eq(0))
+  end
 end

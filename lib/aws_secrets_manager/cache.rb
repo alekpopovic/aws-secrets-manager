@@ -7,7 +7,8 @@ module AwsSecretsManager
 
     def initialize
       @lock = Monitor.new
-      @entries = {}
+      @store = CacheStore.new
+      @entries = @store.entries
       @busy = {}
       @ready = @lock.new_cond
       @hits = @misses = @evictions = 0
@@ -16,7 +17,7 @@ module AwsSecretsManager
     # Drop all versions of one name, including pending cache fills.
     def invalidate(name)
       @lock.synchronize do
-        @entries.delete_if { |key, _| key[:name] == name }
+        @entries.keys.each { |key| @store.delete(key) if key[:name] == name }
         @busy.delete_if { |key, _| key[:name] == name }
         @ready.broadcast
       end
@@ -26,7 +27,7 @@ module AwsSecretsManager
     def stats
       @lock.synchronize do
         expire
-        { cached_string_bytes: @entries.values.sum { |entry| string_bytes(entry.last) },
+        { cached_string_bytes: @store.bytes,
           cache_entries: @entries.size, cache_evictions: @evictions, cache_hits: @hits, cache_misses: @misses }
       end
     end
@@ -51,7 +52,7 @@ module AwsSecretsManager
       found = @lock.synchronize do
         expire
         keys.uniq.each { |key| @entries[key] = @entries.delete(key) if @entries.key?(key) }
-        @entries.slice(*keys).select { |_, entry| entry.first > now }
+        @entries.slice(*keys).select { |_, entry| entry.expires > now }
       end
       missing = keys.uniq - found.keys
       @lock.synchronize do
@@ -71,9 +72,9 @@ module AwsSecretsManager
           end
           raise unless missing.one? && settings.stale_if_error.positive? && stale.size == missing.size
 
-          return keys.map { |key| copy(found.fetch(key) { stale.fetch(key) }.last) }
+          return keys.map { |key| copy(found.fetch(key) { stale.fetch(key) }.value) }
         rescue AwsSecretsManager::Error
-          @lock.synchronize { missing.each { |key| @entries.delete(key) if @busy[key]&.last == token } }
+          @lock.synchronize { missing.each { |key| @store.delete(key) if @busy[key]&.last == token } }
           raise
         end
         evicted = 0
@@ -81,19 +82,17 @@ module AwsSecretsManager
         @lock.synchronize do
           missing.zip(results).each do |key, value|
             ttl = key.fetch(:cache_ttl, settings.cache_ttl)
-            found[key] = [fetched_at + ttl, fetched_at + ttl + settings.stale_if_error, value]
-            @entries.delete(key) if !value && @busy[key]&.last == token
-            @entries[key] = found[key] if value && ttl.positive? && @busy[key]&.last == token
+            found[key] = CacheEntry.new(fetched_at + ttl, fetched_at + ttl + settings.stale_if_error, value, string_bytes(value))
+            next unless @busy[key]&.last == token
+
+            @store.delete(key)
+            evicted += @store.put(key, found[key], settings) if value && ttl.positive?
           end
-          while @entries.size > settings.cache_size
-            @entries.shift
-            @evictions += 1
-            evicted += 1
-          end
+          @evictions += evicted
         end
         Instrumentation.emit(settings, :cache_eviction, count: evicted) if evicted.positive?
       end
-      keys.map { |key| copy(found.fetch(key).last) }
+      keys.map { |key| copy(found.fetch(key).value) }
     ensure
       if token
         @lock.synchronize do
@@ -119,8 +118,7 @@ module AwsSecretsManager
     end
 
     def expire
-      current = now
-      @entries.delete_if { |_, entry| entry[1] <= current }
+      @store.expire(now)
     end
 
     def copy(value)
