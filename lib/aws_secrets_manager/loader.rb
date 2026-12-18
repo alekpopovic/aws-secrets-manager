@@ -19,6 +19,7 @@ module AwsSecretsManager
     private
 
     def validate_exports!(definitions, settings)
+      preview = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
       definitions.each do |item|
         if (settings.strict || settings.require_prefix) && item.fetch(:prefix, settings.prefix).strip.empty?
           raise ValidationError, "An ENV prefix is required"
@@ -26,6 +27,12 @@ module AwsSecretsManager
         if (settings.strict || settings.require_allowlist) && item[:type] == "key_value" && item.fetch(:only, []).empty?
           raise ValidationError, "An explicit field allowlist is required"
         end
+        sample = if item[:type] == "key_value"
+          item.fetch(:only, []).to_h { |key| [key, ""] }
+        else
+          ""
+        end
+        preview.add(item[:name], sample, { prefix: settings.prefix }.merge(item))
       end
     end
 

@@ -30,4 +30,12 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     expect { manager.configure { |c| c.secret("") } }.to(raise_error(AwsSecretsManager::ValidationError))
     expect(manager.config).to(equal(before))
   end
+
+  it "detects normalized export collisions before AWS access" do
+    manager.config.secret("db", type: :key_value, only: ["dbHost"])
+    manager.config.secret("other", as: "db-host")
+    expect { manager.validate! }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect { manager.load! }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect(sdk.api_requests).to(be_empty)
+  end
 end
