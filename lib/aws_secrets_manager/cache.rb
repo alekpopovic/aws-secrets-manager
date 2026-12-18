@@ -34,6 +34,20 @@ module AwsSecretsManager
       end
     end
 
+    # Report remaining lifetime for each fresh variant of the requested name.
+    def info(name)
+      @lock.synchronize do
+        time = now
+        expire
+        @entries.filter_map do |key, entry|
+          next unless key[:name] == name && entry.expires > time
+
+          { ttl: entry.expires - time, expires_at: Time.now + (entry.expires - time),
+            bytes: entry.bytes, negative: entry.value.nil?, type: key[:type], region: key[:region] }
+        end
+      end
+    end
+
     # Yield missing keys and return independent copies in request order.
     def lookup(keys, settings)
       if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }

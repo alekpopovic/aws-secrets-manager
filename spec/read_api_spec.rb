@@ -25,4 +25,13 @@ RSpec.describe(AwsSecretsManager::Manager, "read conveniences") do
     expect(manager.refresh!("db", type: :key_value)).to(eq("port" => 4))
     expect(sdk.api_requests.size).to(eq(2))
   end
+
+  it "lists only fresh cache metadata" do
+    sdk.stub_responses(:get_secret_value, secret_string: "hidden")
+    manager.fetch("x")
+    expect(manager.cached?("x")).to(be(true))
+    expect(manager.cached?("y")).to(be(false))
+    expect(manager.cache_info("x").first[:ttl]).to(be_between(0, 60))
+    expect(manager.cache_info("x").inspect).not_to(include("hidden"))
+  end
 end

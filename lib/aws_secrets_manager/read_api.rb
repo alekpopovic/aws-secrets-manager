@@ -56,6 +56,16 @@ module AwsSecretsManager
       end
     end
 
+    # Return metadata for fresh cache entries without values.
+    def cache_info(name)
+      @lock.synchronize { active_cache.info(config.identifier(name)) }
+    end
+
+    # Test for a fresh entry, including cached optional misses.
+    def cached?(name)
+      !cache_info(name).empty?
+    end
+
     # Warm configured reads without exporting their contents.
     def preload!
       settings = snapshot
