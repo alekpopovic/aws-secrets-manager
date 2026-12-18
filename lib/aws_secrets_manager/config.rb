@@ -8,7 +8,7 @@ module AwsSecretsManager
     class Configuration
       include Redacted
 
-      OPTIONS = %i[protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -41,6 +41,7 @@ module AwsSecretsManager
         @batch = false
         @cache_ttl = 0
         @on_conflict = :raise
+        @on_missing = :keep
         @prefix = ""
         @protected_keys = %w[PATH HOME RUBYOPT RUBYLIB LD_PRELOAD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN].freeze
       end
@@ -80,6 +81,8 @@ module AwsSecretsManager
       end
 
       def validate!
+        raise ConfigurationError, "Unknown missing key policy" unless [:keep, :remove, :raise].include?(on_missing)
+
         unless protected_keys.is_a?(Array) && protected_keys.all? { |key| Validator.string?(key) }
           raise ConfigurationError, "Invalid protected keys"
         end

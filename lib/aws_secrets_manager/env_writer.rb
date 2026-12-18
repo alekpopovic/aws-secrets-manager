@@ -33,7 +33,7 @@ module AwsSecretsManager
       end
     end
 
-    def write(overwrite:, on_conflict: :raise, owned: {})
+    def write(overwrite:, on_conflict: :raise, owned: {}, missing: :keep, scope: [])
       LOCK.synchronize do
         pending = @values.reject do |key, value|
           next true if ENV[key] == value
@@ -41,6 +41,15 @@ module AwsSecretsManager
           next true if on_conflict == :skip
 
           raise EnvConflictError, "Environment key already defined"
+        end
+        unless missing == :keep
+          owned.each do |key, (source, previous_value)|
+            next if @values.key?(key) || !scope.include?(source.first(2))
+            next if ENV[key] != previous_value || @protected_keys.include?(key)
+            raise SecretNotFoundError, "Previously loaded field is missing" if missing == :raise
+
+            pending[key] = nil
+          end
         end
         previous = pending.keys.to_h { |key| [key, ENV[key]] }
         begin

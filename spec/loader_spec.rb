@@ -60,3 +60,21 @@ RSpec.describe(AwsSecretsManager, "unchanged values") do
     expect(described_class.reload!).to(be_empty)
   end
 end
+
+RSpec.describe(AwsSecretsManager, "missing fields") do
+  include_context "stubbed AWS"
+
+  it "raises before updating or removes only unchanged owned values" do
+    described_class.config.secret("demo", type: :key_value)
+    client.stub_responses(:get_secret_value, { secret_string: '{"stale":"a","manual":"b"}' },
+      { secret_string: '{"replacement":"c"}' })
+    described_class.load!
+    ENV["MANUAL"] = "custom"
+    described_class.config.on_missing = :raise
+    expect { described_class.reload! }.to(raise_error(AwsSecretsManager::SecretNotFoundError))
+    expect(ENV["REPLACEMENT"]).to(be_nil)
+    described_class.config.on_missing = :remove
+    described_class.reload!
+    expect(ENV.values_at("STALE", "MANUAL", "REPLACEMENT")).to(eq([nil, "custom", "c"]))
+  end
+end

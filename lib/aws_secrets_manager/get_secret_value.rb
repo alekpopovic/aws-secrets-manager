@@ -25,7 +25,7 @@ module AwsSecretsManager
     def load!(name = nil, type: :plaintext, **options)
       settings = snapshot
       definitions = name ? [options.merge(name: name, type: type)] : settings.secrets
-      apply(Validator.call(definitions), settings, overwrite: settings.overwrite)
+      apply(Validator.call(definitions), settings, overwrite: settings.overwrite, configured: name.nil?)
     end
 
     def reload!
@@ -54,7 +54,7 @@ module AwsSecretsManager
       raise StaleLoadError, "Configuration changed" unless settings.revision.equal?(config.revision)
     end
 
-    def apply(definitions, settings, overwrite:)
+    def apply(definitions, settings, overwrite:, configured: false)
       token = LOCK.synchronize do
         check_revision!(settings)
         @load_token = Object.new
@@ -68,8 +68,16 @@ module AwsSecretsManager
         raise StaleLoadError, "Load superseded" unless token.equal?(@load_token)
 
         @owned ||= {}
-        changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned)
-        changes.each { |key, value| @owned[key] = [writer.sources.fetch(key), value] }
+        scope = definitions.map { |item| [item.fetch(:region, settings.region), item[:name]] }
+        changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned,
+          missing: configured ? settings.on_missing : :keep, scope: scope)
+        changes.each do |key, value|
+          if value.nil?
+            @owned.delete(key)
+          else
+            @owned[key] = [writer.sources.fetch(key), value]
+          end
+        end
         changes.keys
       end
     end
