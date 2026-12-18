@@ -1,11 +1,22 @@
 ## [Unreleased]
+
+## [2.3.0]
+
+- Add CLI commands for configuration checks, diagnostics, previews and process startup, plus Rails tasks.
+- Add optional OpenTelemetry, Datadog, Prometheus and Sentry adapters.
+- Document migration, architecture, performance, troubleshooting and nine deployment examples.
+- Expand type checks, mutation tests, SDK compatibility checks and release verification.
+- Keep client lookup failures visible when a nested JSON field has a default.
+
 ## [2.2.0]
 
 - Add typed fields, defaults, nested paths, preview, health, input bounds and operation events.
 - Expand reserved names to protect runtime and cloud configuration.
+
 ## [2.1.0]
 
 - Isolate locks, bound waits, group concurrent batches, add LRU, per-secret TTL and optional stale reads.
+
 ## [2.0.1]
 
 - Preserve rotation after reconfiguration and restrict missing-field cleanup to matching projections.
