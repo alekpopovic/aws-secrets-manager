@@ -33,3 +33,19 @@ RSpec.describe(AwsSecretsManager, "one-off arguments") do
     expect { described_class.load!(type: :plaintext) }.to(raise_error(AwsSecretsManager::ValidationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "telemetry in rescue") do
+  include_context "stubbed AWS"
+
+  it "reports the status of this read" do
+    events = []
+    described_class.config.instrumenter = ->(event, **data) { events << data[:success] if event == :fetch }
+    client.stub_responses(:get_secret_value, secret_string: "ok")
+    begin
+      raise "unrelated"
+    rescue RuntimeError
+      described_class.fetch("db")
+    end
+    expect(events).to(eq([true]))
+  end
+end

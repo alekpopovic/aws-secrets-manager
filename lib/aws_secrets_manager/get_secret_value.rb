@@ -101,10 +101,13 @@ module AwsSecretsManager
       cache.lookup(keys, settings) do |missing|
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
-          read_uncached(missing, settings)
+          success = false
+          values = read_uncached(missing, settings)
+          success = true
+          values
         ensure
           elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-          report_event(settings, count: missing.size, duration: elapsed, success: $!.nil?)
+          report_event(settings, count: missing.size, duration: elapsed, success: success)
         end
       end
     end
