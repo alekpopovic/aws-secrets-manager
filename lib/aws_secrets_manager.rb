@@ -6,7 +6,7 @@ require "aws-sdk-secretsmanager"
 require_relative "aws_secrets_manager/errors"
 require_relative "aws_secrets_manager/version"
 
-%w[redacted adapters refresher cache config client_factory client validator parsers fetcher conflict_detector env_writer loader casting metadata instrumentation batch_fetcher get_secret_value manager].each do |file|
+%w[redacted adapters refresher cache config client_factory client validator parsers fetcher conflict_detector env_writer loader casting metadata instrumentation batch_fetcher secret_reader get_secret_value manager].each do |file|
   require_relative "aws_secrets_manager/#{file}"
 end
 

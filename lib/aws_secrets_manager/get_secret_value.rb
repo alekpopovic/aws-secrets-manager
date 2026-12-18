@@ -3,8 +3,7 @@
 module AwsSecretsManager
   # Public secret read, export and cache management operations.
   module GetSecretValue
-    include BatchFetcher
-    include Instrumentation
+    include SecretReader
     include Loader
     include Metadata
 
@@ -57,12 +56,7 @@ module AwsSecretsManager
     # Return cache and request counts and refresh status without secret data.
     def stats
       @lock.synchronize do
-        if @cache_revision != config.revision
-          @cache = Cache.new
-          @cache_revision = config.revision
-        end
-        @cache ||= Cache.new
-        @cache.stats.merge(aws_requests: @requests || 0, refresh_running: refresh_running?,
+        active_cache.stats.merge(aws_requests: @requests || 0, refresh_running: refresh_running?,
           last_refresh_success: last_refresh_at && last_refresh_error.nil?)
       end
     end
@@ -111,24 +105,6 @@ module AwsSecretsManager
 
     def check_revision!(settings)
       raise StaleLoadError, "Configuration changed" unless settings.revision.equal?(config.revision)
-    end
-
-    def read_many(definitions, settings = snapshot)
-      cache = @lock.synchronize do
-        check_revision!(settings)
-        if @cache_revision != config.revision
-          @cache = Cache.new
-          @cache_revision = config.revision
-        end
-        @cache ||= Cache.new
-      end
-      keys = definitions.map do |item|
-        settings.immutable(item.slice(:cache_ttl, :name, :type, :optional, :version_id, :version_stage)
-          .merge(name: settings.identifier(item[:name]), region: item.fetch(:region, settings.region), revision: settings.revision))
-      end
-      cache.lookup(keys, settings) do |missing|
-        measure(settings, :fetch, missing.size) { read_uncached(missing, settings) }
-      end
     end
   end
 end

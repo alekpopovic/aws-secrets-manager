@@ -1,0 +1,33 @@
+# frozen_string_literal: true
+
+module AwsSecretsManager
+  # Resolve identifiers and coordinate the configured cache with regional reads.
+  module SecretReader
+    include BatchFetcher
+    include Instrumentation
+
+    private
+
+    def active_cache
+      if @cache_revision != config.revision
+        @cache = Cache.new
+        @cache_revision = config.revision
+      end
+      @cache ||= Cache.new
+    end
+
+    def read_many(definitions, settings = snapshot)
+      cache = @lock.synchronize do
+        check_revision!(settings)
+        active_cache
+      end
+      keys = definitions.map do |item|
+        settings.immutable(item.slice(:cache_ttl, :name, :type, :optional, :version_id, :version_stage)
+          .merge(name: settings.identifier(item[:name]), region: item.fetch(:region, settings.region), revision: settings.revision))
+      end
+      cache.lookup(keys, settings) do |missing|
+        measure(settings, :fetch, missing.size) { read_uncached(missing, settings) }
+      end
+    end
+  end
+end
