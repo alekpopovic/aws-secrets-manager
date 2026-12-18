@@ -5,6 +5,7 @@ module AwsSecretsManager
     include BatchFetcher
     include Instrumentation
     include Loader
+    include Metadata
 
     def fetch(name, type: :plaintext, **options)
       definition = Validator.call([options.merge(name: name, type: type)]).first
