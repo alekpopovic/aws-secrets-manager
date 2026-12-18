@@ -150,4 +150,26 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     now = 8
     expect(manager.stats[:cache_entries]).to(eq(0))
   end
+
+  it "shares only concurrent zero-TTL reads and returns independent copies" do
+    manager.config.coalesce = true
+    gate = Queue.new
+    ready = Queue.new
+    sdk.stub_responses(:get_secret_value, lambda do |_|
+      ready << true
+      gate.pop
+      { secret_string: "one" }
+    end, { secret_string: "two" })
+    leader = Thread.new { manager.fetch("db") }
+    Timeout.timeout(3) { ready.pop }
+    follower = Thread.new { manager.fetch("db") }
+    Timeout.timeout(3) { Thread.pass until follower.status == "sleep" }
+    gate << true
+    leader.value.clear
+    expect(follower.value).to(eq("one"))
+    expect(manager.fetch("db")).to(eq("two"))
+  ensure
+    gate << true
+    [leader, follower].compact.each(&:join)
+  end
 end

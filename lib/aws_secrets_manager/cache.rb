@@ -9,6 +9,7 @@ module AwsSecretsManager
       @lock = Monitor.new
       @store = CacheStore.new
       @entries = @store.entries
+      @flight = SingleFlight.new
       @busy = {}
       @ready = @lock.new_cond
       @hits = @misses = @evictions = 0
@@ -16,6 +17,7 @@ module AwsSecretsManager
 
     # Drop all versions of one name, including pending cache fills.
     def invalidate(name)
+      @flight.invalidate(name)
       @lock.synchronize do
         @entries.keys.each { |key| @store.delete(key) if key[:name] == name }
         @busy.delete_if { |key, _| key[:name] == name }
@@ -34,7 +36,11 @@ module AwsSecretsManager
 
     # Yield missing keys and return independent copies in request order.
     def lookup(keys, settings)
-      return yield(keys) if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
+      if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
+        return yield(keys) unless settings.coalesce
+
+        return copy(@flight.call(keys, settings.cache_wait_timeout) { yield(keys) })
+      end
 
       @clock ||= settings.clock
       token = Object.new
