@@ -24,3 +24,12 @@ RSpec.describe(AwsSecretsManager::Adapters, "Datadog") do
     described_class.datadog(sink).call(:fetch, duration: 0.1, success: false)
   end
 end
+
+RSpec.describe(AwsSecretsManager::Adapters, "Sentry") do
+  it "records only the supplied event metadata" do
+    sdk = Module.new
+    sdk.const_set(:Breadcrumb, Struct.new(:category, :message, :data, keyword_init: true))
+    expect(sdk).to(receive(:add_breadcrumb).with(having_attributes(message: "load", data: { count: 2 })))
+    described_class.sentry(sdk).call(:load, count: 2)
+  end
+end

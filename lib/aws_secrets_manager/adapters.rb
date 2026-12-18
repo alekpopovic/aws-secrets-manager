@@ -25,5 +25,12 @@ module AwsSecretsManager
         statsd.timing("aws_secrets_manager.#{event}", duration * 1000, tags: ["success:#{success}"])
       end
     end
+
+    # Add a Sentry breadcrumb without request identifiers or secret values.
+    def sentry(sdk)
+      lambda do |event, **data|
+        sdk.add_breadcrumb(sdk::Breadcrumb.new(category: "aws_secrets_manager", message: event.to_s, data: data))
+      end
+    end
   end
 end
