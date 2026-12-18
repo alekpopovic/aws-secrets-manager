@@ -6,15 +6,16 @@ module AwsSecretsManager
     include Redacted
 
     def initialize
+      @lock = Monitor.new
       @entries = {}
       @busy = {}
-      @ready = LOCK.new_cond
+      @ready = @lock.new_cond
       @hits = @misses = 0
     end
 
     # Drop all versions of one name, including pending cache fills.
     def invalidate(name)
-      LOCK.synchronize do
+      @lock.synchronize do
         @entries.delete_if { |key, _| key[:name] == name }
         @busy.delete_if { |key, _| key[:name] == name }
         @ready.broadcast
@@ -23,7 +24,7 @@ module AwsSecretsManager
 
     # Return cache and request counts and refresh status without secret data.
     def stats
-      LOCK.synchronize do
+      @lock.synchronize do
         expire
         { cache_entries: @entries.size, cache_hits: @hits, cache_misses: @misses }
       end
@@ -34,7 +35,7 @@ module AwsSecretsManager
       return yield(keys) if settings.cache_ttl.zero?
 
       token = Object.new
-      LOCK.synchronize do
+      @lock.synchronize do
         while keys.any? { |key| @busy.key?(key) }
           raise ConfigurationError, "Recursive cache read" if @busy.values.any? { |thread, _| thread == Thread.current }
 
@@ -42,19 +43,19 @@ module AwsSecretsManager
         end
         keys.each { |key| @busy[key] = [Thread.current, token] }
       end
-      found = LOCK.synchronize do
+      found = @lock.synchronize do
         expire
         @entries.slice(*keys)
       end
       missing = keys.uniq - found.keys
-      LOCK.synchronize do
+      @lock.synchronize do
         @hits += keys.size - missing.size
         @misses += missing.size
       end
       unless missing.empty?
         results = yield(missing)
         expires = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.cache_ttl
-        LOCK.synchronize do
+        @lock.synchronize do
           missing.zip(results).each do |key, value|
             found[key] = [expires, value]
             @entries[key] = found[key] if value && @busy[key]&.last == token
@@ -65,7 +66,7 @@ module AwsSecretsManager
       keys.map { |key| copy(found.fetch(key).last) }
     ensure
       if token
-        LOCK.synchronize do
+        @lock.synchronize do
           keys.each { |key| @busy.delete(key) if @busy[key]&.last == token }
           @ready.broadcast
         end

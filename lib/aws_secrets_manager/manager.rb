@@ -10,6 +10,8 @@ module AwsSecretsManager
     include GetSecretValue
 
     def initialize(**options)
+      @lock = Monitor.new
+      @refresh_lock = Monitor.new
       configure do |settings|
         options.each do |field, value|
           raise ConfigurationError, "Unknown manager option" unless Config::Configuration::OPTIONS.include?(field)

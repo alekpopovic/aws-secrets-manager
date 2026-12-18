@@ -42,19 +42,19 @@ module AwsSecretsManager
 
     # Discard cached reads.
     def clear_cache!
-      LOCK.synchronize { @cache = Cache.new }
+      @lock.synchronize { @cache = Cache.new }
       true
     end
 
     # Evict cached versions of the specified secret.
     def invalidate!(name)
-      LOCK.synchronize { @cache&.invalidate(name) }
+      @lock.synchronize { @cache&.invalidate(name) }
       true
     end
 
     # Return cache and request counts and refresh status without secret data.
     def stats
-      LOCK.synchronize do
+      @lock.synchronize do
         @cache ||= Cache.new
         @cache.stats.merge(aws_requests: @requests || 0, refresh_running: refresh_running?,
           last_refresh_success: last_refresh_at && last_refresh_error.nil?)
@@ -79,7 +79,7 @@ module AwsSecretsManager
     private
 
     def snapshot
-      LOCK.synchronize do
+      @lock.synchronize do
         config.validate!
         config.dup.freeze
       end
@@ -90,7 +90,7 @@ module AwsSecretsManager
     end
 
     def read_many(definitions, settings = snapshot)
-      cache = LOCK.synchronize do
+      cache = @lock.synchronize do
         check_revision!(settings)
         @cache ||= Cache.new
       end

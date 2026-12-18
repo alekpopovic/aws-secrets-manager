@@ -95,3 +95,14 @@ RSpec.describe(AwsSecretsManager, "overlapping loads") do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager::Manager, "lock isolation") do
+  it "lets a second manager work during configuration" do
+    first = described_class.new
+    second = described_class.new
+    first.configure do
+      Timeout.timeout(2) { Thread.new { second.configure { |cfg| cfg.region = "eu-west-1" } }.join }
+    end
+    expect(second.config.region).to(eq("eu-west-1"))
+  end
+end

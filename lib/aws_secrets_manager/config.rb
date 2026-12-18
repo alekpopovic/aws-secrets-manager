@@ -18,7 +18,7 @@ module AwsSecretsManager
         attr_reader field
 
         define_method("#{field}=") do |value|
-          LOCK.synchronize do
+          @lock.synchronize do
             instance_variable_set("@#{field}", immutable(value))
             @revision = Object.new
           end
@@ -38,7 +38,8 @@ module AwsSecretsManager
       alias_method :aws_region, :region
       alias_method :aws_region=, :region=
 
-      def initialize
+      def initialize(lock = Monitor.new)
+        @lock = lock
         @revision = Object.new
         @client_options = {}.freeze
         @secrets = [].freeze
@@ -54,7 +55,7 @@ module AwsSecretsManager
       end
 
       def secret(name, type: :plaintext, **options)
-        LOCK.synchronize do
+        @lock.synchronize do
           entry = immutable(options.merge(name: name, type: type))
           return if @secrets.include?(entry)
 
@@ -78,7 +79,7 @@ module AwsSecretsManager
         unless (selected_region.nil? || Validator.string?(selected_region)) && selected_prefix.is_a?(String)
           raise ConfigurationError, "Invalid YAML options"
         end
-        LOCK.synchronize do
+        @lock.synchronize do
           self.region = selected_region
           self.prefix = selected_prefix
           @secrets = immutable(definitions)
@@ -120,12 +121,12 @@ module AwsSecretsManager
 
     # Return this manager’s configuration.
     def config
-      LOCK.synchronize { @config ||= Configuration.new }
+      @lock.synchronize { @config ||= Configuration.new(@lock) }
     end
 
     # Apply a configuration block. Exceptions discard the proposed changes.
     def configure
-      LOCK.synchronize do
+      @lock.synchronize do
         candidate = config.dup
         yield candidate
         return if candidate.revision.equal?(config.revision)
@@ -142,8 +143,8 @@ module AwsSecretsManager
     def reset!
       stop_refresh!
       @refresh_options = nil
-      LOCK.synchronize do
-        @config = Configuration.new
+      @lock.synchronize do
+        @config = Configuration.new(@lock)
         @loads = {}
         @owned = {}
         @cache = Cache.new

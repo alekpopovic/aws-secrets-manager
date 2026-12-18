@@ -12,8 +12,10 @@ end
 
 # Read AWS secrets directly or import selected fields into the process environment.
 module AwsSecretsManager
-  # Serializes configuration snapshots and process-wide ENV changes.
+  # Serializes process-wide ENV changes across managers.
   LOCK = Monitor.new
+  @lock = Monitor.new
+  @refresh_lock = Monitor.new
   extend Config
   extend Refresh
   extend Client

@@ -13,7 +13,7 @@ module AwsSecretsManager
           .slice(:region, :name, :type, :prefix, :mapping, :as, :only, :flatten, :version_id, :version_stage))
       end
       token = Object.new
-      LOCK.synchronize do
+      @lock.synchronize do
         check_revision!(settings)
         @loads ||= {}
         scope.each { |source| @loads[source] = token }
@@ -22,7 +22,7 @@ module AwsSecretsManager
       definitions.zip(read_many(definitions, settings), projections).each do |_, result, projection|
         writer.add(*result, projection.merge(configured: configured)) if result
       end
-      LOCK.synchronize do
+      @lock.synchronize do
         check_revision!(settings)
         raise StaleLoadError, "Load superseded" unless scope.all? { |source| @loads[source] == token }
 
@@ -39,7 +39,7 @@ module AwsSecretsManager
         changes.keys
       end
     ensure
-      LOCK.synchronize { @loads&.delete_if { |_, current| current == token } }
+      @lock.synchronize { @loads&.delete_if { |_, current| current == token } }
     end
   end
 end

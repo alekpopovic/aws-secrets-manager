@@ -67,7 +67,7 @@ module AwsSecretsManager
     # Poll configured secrets in the background. The block receives changed key names.
     def start_refresh!(**options, &hook)
       validate!
-      LOCK.synchronize do
+      @refresh_lock.synchronize do
         raise ConfigurationError, "Refresh already running" if refresh_running?
 
         @refresher = Refresher.new(self, **options, &hook)
@@ -113,9 +113,9 @@ module AwsSecretsManager
 
     # Signal shutdown and wait for any active refresh to finish.
     def stop_refresh!
-      worker = LOCK.synchronize { @refresher }
+      worker = @refresh_lock.synchronize { @refresher }
       worker&.stop
-      LOCK.synchronize { @refresher = nil if @refresher.equal?(worker) }
+      @refresh_lock.synchronize { @refresher = nil if @refresher.equal?(worker) }
     end
   end
 end

@@ -53,7 +53,7 @@ module AwsSecretsManager
     end
 
     def connection(region, settings)
-      LOCK.synchronize do
+      @lock.synchronize do
         check_revision!(settings)
         @requests = (@requests || 0) + 1
         client(region)

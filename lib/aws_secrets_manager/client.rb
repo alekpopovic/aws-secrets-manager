@@ -5,7 +5,7 @@ module AwsSecretsManager
   module Client
     # Return the cached AWS SDK client for a region.
     def client(region = config.region)
-      LOCK.synchronize do
+      @lock.synchronize do
         @factory ||= ClientFactory.new
         @factory.build(config, region)
       end
