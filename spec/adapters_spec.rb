@@ -8,3 +8,11 @@ RSpec.describe(AwsSecretsManager::Adapters) do
     described_class.opentelemetry(trace).call(:fetch, count: 1)
   end
 end
+
+RSpec.describe(AwsSecretsManager::Adapters, "Prometheus") do
+  it "exports seconds with bounded labels" do
+    sink = double("histogram")
+    expect(sink).to(receive(:observe).with(0.1, labels: { event: "fetch", success: "true" }))
+    described_class.prometheus(sink).call(:fetch, duration: 0.1, success: true)
+  end
+end

@@ -11,5 +11,12 @@ module AwsSecretsManager
         trace.current_span.add_event("aws_secrets_manager.#{event}", attributes: data.transform_keys(&:to_s))
       end
     end
+
+    # Record durations against a histogram with event and success labels.
+    def prometheus(histogram)
+      lambda do |event, duration:, success:, **|
+        histogram.observe(duration, labels: { event: event.to_s, success: success.to_s })
+      end
+    end
   end
 end
