@@ -11,7 +11,7 @@ module AwsSecretsManager
       include Redacted
 
       # Supported manager keyword options.
-      OPTIONS = %i[strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -49,6 +49,9 @@ module AwsSecretsManager
         @cache_ttl = 0
         @stale_if_error = 0
         @cache_size = 128
+        @max_secret_size = 65_536
+        @max_json_depth = 100
+        @max_env_keys = 1000
         @cache_wait_timeout = 30
         @concurrency = 1
         @on_conflict = :raise
@@ -100,6 +103,9 @@ module AwsSecretsManager
       end
 
       def validate!
+        unless [max_secret_size, max_json_depth, max_env_keys].all? { |limit| limit.is_a?(Integer) && limit.positive? } && max_json_depth <= 100
+          raise ConfigurationError, "Invalid input limits"
+        end
         unless [strict, require_prefix, require_allowlist].all? { |flag| [true, false].include?(flag) }
           raise ConfigurationError, "Invalid ENV policy"
         end

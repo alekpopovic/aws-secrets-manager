@@ -16,7 +16,8 @@ module AwsSecretsManager
       "DecryptionFailure" => DecryptionError,
     }.freeze
 
-    def initialize(client)
+    def initialize(client, settings = Config::Configuration.new)
+      @settings = settings
       @client = client
     end
 

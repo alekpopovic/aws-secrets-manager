@@ -26,7 +26,7 @@ module AwsSecretsManager
 
         value.to_s == "true"
       when :json, :array
-        parsed = value.is_a?(String) ? JSON.parse(value) : value
+        parsed = value.is_a?(String) ? JSON.parse(value, max_nesting: config.max_json_depth) : value
         raise ArgumentError if type == :array && !parsed.is_a?(Array)
 
         parsed

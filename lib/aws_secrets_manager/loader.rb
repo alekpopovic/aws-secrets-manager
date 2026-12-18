@@ -30,7 +30,7 @@ module AwsSecretsManager
         @loads ||= {}
         scope.each { |source| @loads[source] = token }
       end
-      writer = EnvWriter.new(settings.protected_keys)
+      writer = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
       definitions.zip(read_many(definitions, settings), projections).each do |_, result, projection|
         writer.add(*result, projection.merge(configured: configured)) if result
       end

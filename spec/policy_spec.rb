@@ -43,3 +43,32 @@ RSpec.describe(AwsSecretsManager, "strict exports") do
     expect { described_class.validate! }.to(raise_error(AwsSecretsManager::ConfigurationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "resource limits") do
+  include_context "stubbed AWS"
+
+  it "enforces bytes, depth and key count before writes" do
+    client.stub_responses(:get_secret_value, secret_string: '{"sampleA":{"test":1},"sampleB":2}')
+    settings = described_class.config
+    settings.max_secret_size = 2
+    expect { described_class.fetch("db") }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    settings.max_secret_size = 256
+    settings.max_json_depth = 1
+    expect { described_class.fetch("db", type: :key_value) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    settings.max_json_depth = 5
+    settings.max_env_keys = 1
+    expect { described_class.load!("db", type: :key_value, flatten: true) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    expect(ENV["SAMPLE_B"]).to(be_nil)
+  end
+
+  it "rejects malformed limits, invalid field names and impossible conversions" do
+    { max_secret_size: 0, cache_wait_timeout: -1, stale_if_error: -1 }.each do |option, value|
+      expect { AwsSecretsManager::Manager.new(**{ option => value }) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    end
+    expect { described_class.load!("x", as: "") }.to(raise_error(AwsSecretsManager::ValidationError))
+    client.stub_responses(:get_secret_value, secret_string: '{"a":false,"b":"1e999","c":[]}')
+    { a: :integer, b: :float, c: :string }.each do |field, cast|
+      expect { described_class.fetch_key("test", field, cast: cast) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    end
+  end
+end

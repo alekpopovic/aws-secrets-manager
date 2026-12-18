@@ -13,7 +13,7 @@ module AwsSecretsManager
         if indices.one?
           results[indices.first] = read_secret(items.first, settings)
         else
-          values = Fetcher.new(connection(items.first[:region], settings)).batch(items)
+          values = Fetcher.new(connection(items.first[:region], settings), settings).batch(items)
           indices.zip(values).each { |index, value| results[index] = value }
         end
       end
@@ -68,7 +68,7 @@ module AwsSecretsManager
     end
 
     def read_secret(secret, settings)
-      Fetcher.new(connection(secret.fetch(:region, settings.region), settings)).fetch(secret)
+      Fetcher.new(connection(secret.fetch(:region, settings.region), settings), settings).fetch(secret)
     end
   end
 end

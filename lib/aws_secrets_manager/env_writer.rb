@@ -8,7 +8,8 @@ module AwsSecretsManager
 
     attr_reader :sources
 
-    def initialize(protected_keys = [])
+    def initialize(protected_keys = [], max_keys: 1000)
+      @max_keys = max_keys
       @protected_keys = protected_keys.map(&:upcase)
       @values = {}
       @sources = {}
@@ -32,6 +33,7 @@ module AwsSecretsManager
         raise EnvConflictError, "Duplicate environment key" if @values.key?(key)
         raise InvalidSecretFormatError, "ENV cannot store null bytes" if item.to_s.include?("\0")
 
+        raise InvalidSecretFormatError, "ENV key limit exceeded" if @values.size >= @max_keys
         @sources[key] = source
         @values[key] = item.to_s
       end
