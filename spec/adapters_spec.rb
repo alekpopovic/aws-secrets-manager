@@ -16,3 +16,11 @@ RSpec.describe(AwsSecretsManager::Adapters, "Prometheus") do
     described_class.prometheus(sink).call(:fetch, duration: 0.1, success: true)
   end
 end
+
+RSpec.describe(AwsSecretsManager::Adapters, "Datadog") do
+  it "converts seconds to milliseconds" do
+    sink = double("statsd")
+    expect(sink).to(receive(:timing).with("aws_secrets_manager.fetch", 100.0, tags: ["success:false"]))
+    described_class.datadog(sink).call(:fetch, duration: 0.1, success: false)
+  end
+end
