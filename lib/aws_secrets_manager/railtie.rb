@@ -9,19 +9,42 @@ module AwsSecretsManager
       AwsSecretsManager::Railtie.apply(app.config.aws_secrets_manager)
     end
 
+    initializer "aws_secrets_manager.reload" do |app|
+      options = app.config.aws_secrets_manager
+      next unless options.enabled != false && options.refresh
+
+      app.reloader.before_class_unload { AwsSecretsManager.stop_refresh! }
+      app.reloader.to_prepare do
+        AwsSecretsManager.start_refresh!(**options.refresh) unless AwsSecretsManager.refresh_running?
+      end
+    end
+
     class << self
       # Apply Rails options before application initializers.
       def apply(options)
         return if options.enabled == false
 
         AwsSecretsManager.configure do |settings|
-          options.except(:enabled).each do |key, value|
+          if options.config_for
+            data = Rails.application.config_for(options.config_for)
+            raise ConfigurationError, "Expected a Rails settings mapping" unless data.is_a?(Hash)
+
+            data = data.deep_stringify_keys
+            raise ConfigurationError, "Unknown config_for key" unless (data.keys - %w[region prefix secrets]).empty?
+
+            settings.region = data["region"] if data.key?("region")
+            settings.prefix = data["prefix"] if data.key?("prefix")
+            Validator.call(data["secrets"]).each { |item| settings.secret(item.fetch(:name), **item.except(:name)) }
+          end
+          options.except(:enabled, :config_for, :refresh).each do |key, value|
             raise ConfigurationError, "Unknown Rails setting" unless Config::Configuration::OPTIONS.include?(key)
 
             settings.public_send("#{key}=", value)
           end
-          settings.instrumenter ||= lambda do |event, **payload|
+          original = settings.instrumenter
+          settings.instrumenter = lambda do |event, **payload|
             ActiveSupport::Notifications.instrument("#{event}.aws_secrets_manager", payload)
+            original&.call(event, **payload)
             Rails.logger&.debug { "Secrets Manager count=#{payload[:count]} success=#{payload[:success]}" }
           end
         end
