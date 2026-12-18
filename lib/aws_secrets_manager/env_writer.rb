@@ -2,6 +2,8 @@
 
 module AwsSecretsManager
   class EnvWriter
+    include Redacted
+
     attr_reader :sources
 
     def initialize(protected_keys = [])

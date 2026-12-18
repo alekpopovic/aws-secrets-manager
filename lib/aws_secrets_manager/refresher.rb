@@ -2,6 +2,8 @@
 
 module AwsSecretsManager
   class Refresher
+    include Redacted
+
     attr_reader :last_at, :error
 
     def initialize(manager, interval:, on_error:, jitter: 0.1, &after_reload)

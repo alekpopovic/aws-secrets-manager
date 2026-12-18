@@ -2,6 +2,8 @@
 
 module AwsSecretsManager
   class Cache
+    include Redacted
+
     def initialize
       @entries = {}
     end

@@ -6,6 +6,8 @@ module AwsSecretsManager
     KEY_VALUE = "key_value"
 
     class Configuration
+      include Redacted
+
       OPTIONS = %i[protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 

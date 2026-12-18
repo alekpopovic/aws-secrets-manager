@@ -58,3 +58,14 @@ RSpec.describe(AwsSecretsManager, "protected keys") do
     expect(ENV).not_to(have_key("RUBYOPT"))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Redacted) do
+  it "redacts internal state in diagnostics" do
+    writer = AwsSecretsManager::EnvWriter.new
+    writer.add("db", "private-value")
+    [writer, AwsSecretsManager.config, AwsSecretsManager::Cache.new].each do |object|
+      expect(object.inspect).to(include("[FILTERED]"))
+      expect(object.inspect).not_to(include("private-value"))
+    end
+  end
+end

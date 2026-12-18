@@ -2,6 +2,8 @@
 
 module AwsSecretsManager
   class Fetcher
+    include Redacted
+
     ERRORS = {
       "ResourceNotFoundException" => SecretNotFoundError,
       "AccessDeniedException" => AccessDeniedError,
