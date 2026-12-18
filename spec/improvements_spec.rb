@@ -172,4 +172,17 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     gate << true
     [leader, follower].compact.each(&:join)
   end
+
+  it "reuses and releases bounded workers" do
+    manager.config.concurrency = 2
+    manager.config.reuse_workers = true
+    %w[a b c].each { |name| manager.config.secret(name) }
+    sdk.stub_responses(:get_secret_value, ->(_) { { secret_string: Thread.current.object_id.to_s } })
+    ids = Array.new(5) { manager.fetch_all.values }.flatten.uniq
+    expect(ids.size).to(be <= 2)
+    manager.close
+    expect(Thread.list.map { |thread| thread.object_id.to_s } & ids).to(be_empty)
+  ensure
+    manager.close
+  end
 end

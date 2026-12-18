@@ -8,7 +8,7 @@ module AwsSecretsManager
       unless [max_secret_size, max_json_depth, max_env_keys].all? { |limit| limit.is_a?(Integer) && limit.positive? } && max_json_depth <= 100
         raise ConfigurationError, "Invalid input limits"
       end
-      unless [coalesce, env_enabled, strict, require_prefix, require_allowlist].all? { |flag| [true, false].include?(flag) }
+      unless [reuse_workers, coalesce, env_enabled, strict, require_prefix, require_allowlist].all? { |flag| [true, false].include?(flag) }
         raise ConfigurationError, "Invalid ENV policy"
       end
       raise ConfigurationError, "Invalid secret prefix" unless secret_prefix.is_a?(String)

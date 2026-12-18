@@ -77,6 +77,7 @@ module AwsSecretsManager
     # Rebuild process-local resources and resume polling after a fork.
     def after_fork!
       LOCK.synchronize do
+        @workers = nil
         clear_clients
         clear_cache!
         @loads = {}

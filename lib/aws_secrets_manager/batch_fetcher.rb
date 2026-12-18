@@ -10,7 +10,7 @@ module AwsSecretsManager
     def read_uncached(definitions, settings)
       tasks = settings.batch ? grouped_tasks(definitions) : definitions.each_index.map { |index| [index] }
       results = Array.new(definitions.size)
-      run_tasks(tasks, settings.concurrency) do |indices|
+      run_tasks(tasks, settings) do |indices|
         items = definitions.values_at(*indices)
         if indices.one?
           results[indices.first] = read_secret(items.first, settings)
@@ -24,25 +24,25 @@ module AwsSecretsManager
       results
     end
 
-    def run_tasks(tasks, limit, &operation)
-      return tasks.each(&operation) if limit == 1 || tasks.one?
+    def run_tasks(tasks, settings, &operation)
+      return tasks.each(&operation) if settings.concurrency == 1 || tasks.one?
 
-      work = Queue.new
-      tasks.each { |task| work << task }
-      work.close
-      errors = Queue.new
-      workers = Array.new([limit, tasks.size].min) do
-        Thread.new do
-          while (task = work.pop)
-            operation.call(task)
+      if settings.reuse_workers
+        pool = @lock.synchronize do
+          check_revision!(settings)
+          if @workers && @workers.size != settings.concurrency
+            @workers.close(wait: false)
+            @workers = nil
           end
-        rescue StandardError => error
-          errors << error
-          work.clear
+          @workers ||= WorkerPool.new(settings.concurrency)
         end
+        pool.run(tasks, &operation)
+      else
+        temporary = WorkerPool.new([tasks.size, settings.concurrency].min)
+        temporary.run(tasks, &operation)
       end
-      workers.each(&:join)
-      raise errors.pop unless errors.empty?
+    ensure
+      temporary&.close
     end
 
     def connection(region, settings)

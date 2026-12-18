@@ -12,7 +12,7 @@ module AwsSecretsManager
       include ConfigurationValidator
 
       # Supported manager keyword options.
-      OPTIONS = %i[coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision, :source_revision
 
       OPTIONS.each do |field|
@@ -53,6 +53,7 @@ module AwsSecretsManager
         @random = -> { rand }
         @clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
         @coalesce = false
+        @reuse_workers = false
         @client_options = {}.freeze
         @secrets = [].freeze
         @overwrite = false
@@ -130,6 +131,8 @@ module AwsSecretsManager
         return if candidate.revision.equal?(config.revision)
         candidate.validate!
         Validator.call(candidate.secrets) unless candidate.secrets.empty?
+        @workers&.close(wait: false)
+        @workers = nil
         @config = candidate
         @loads = {}
         @cache = Cache.new
@@ -138,9 +141,16 @@ module AwsSecretsManager
       end
     end
 
+    # Stop workers and discard cached data. The manager can be configured again.
+    def close
+      reset!
+      true
+    end
+
     # Stop polling and clear configuration and cache without deleting ENV values.
     def reset!
       stop_refresh!
+      @lock.synchronize { pool = @workers; @workers = nil; pool }&.close
       @refresh_options = nil
       @lock.synchronize do
         @config = Configuration.new(@lock)
