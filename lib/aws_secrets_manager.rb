@@ -15,3 +15,5 @@ module AwsSecretsManager
   extend Client
   extend GetSecretValue
 end
+
+require_relative "aws_secrets_manager/railtie" if defined?(Rails::Railtie)

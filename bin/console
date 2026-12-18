@@ -7,19 +7,12 @@ require "dotenv/load"
 require "aws_secrets_manager"
 require "irb"
 
-AwsSecretsManager.configure do |config|
-  config.aws_region = ENV.fetch("AWS_REGION")
+if ENV["AWS_SECRETS_ENABLED"] == "true"
+  AwsSecretsManager.configure do |config|
+    config.region = ENV.fetch("AWS_REGION")
+    config.secret(ENV.fetch("AWS_SECRET_NAME"), type: :key_value)
+  end
+  AwsSecretsManager.load!
 end
-
-AwsSecretsManager.get_secret_value(secrets: [
-  {
-    name: ENV.fetch("AWS_SECRETS_NAME_1"),
-    type: ENV.fetch("AWS_SECRETS_TYPE_1"),
-  },
-  {
-    name: ENV.fetch("AWS_SECRETS_NAME_2"),
-    type: ENV.fetch("AWS_SECRETS_TYPE_2"),
-  },
-])
 
 IRB.start(__FILE__)
