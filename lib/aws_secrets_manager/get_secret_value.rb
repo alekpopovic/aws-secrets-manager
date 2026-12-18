@@ -32,9 +32,11 @@ module AwsSecretsManager
     end
 
     # Validate, stage and apply values. Returns an array of changed ENV names.
-    def load!(name = nil, type: :plaintext, **options)
+    def load!(name = nil, **options)
+      raise ValidationError, "Options require a secret name" if name.nil? && !options.empty?
+
       settings = snapshot
-      definitions = name ? [options.merge(name: name, type: type)] : settings.secrets
+      definitions = name.nil? ? settings.secrets : [{ type: :plaintext }.merge(options).merge(name: name)]
       apply(Validator.call(definitions), settings, overwrite: settings.overwrite, configured: name.nil?)
     end
 

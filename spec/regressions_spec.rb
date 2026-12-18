@@ -25,3 +25,11 @@ RSpec.describe(AwsSecretsManager, "projection changes") do
     expect(ENV["PROBE_PORT"]).to(eq("b"))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "one-off arguments") do
+  it "rejects options without a name" do
+    described_class.config.secret("db")
+    expect { described_class.load!(as: "CUSTOM") }.to(raise_error(AwsSecretsManager::ValidationError))
+    expect { described_class.load!(type: :plaintext) }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
+end
