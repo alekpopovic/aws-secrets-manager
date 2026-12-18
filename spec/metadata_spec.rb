@@ -36,3 +36,17 @@ RSpec.describe(AwsSecretsManager, "typed fields") do
     expect { described_class.fetch_key("db", "e", cast: :unknown) }.to(raise_error(AwsSecretsManager::ValidationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "paths") do
+  include_context "stubbed AWS"
+
+  it "distinguishes missing fields, nulls and invalid paths" do
+    client.stub_responses(:get_secret_value, secret_string: '{"nested":[{"port":"123"},null]}')
+    expect(described_class.dig("db", :nested, 0, :port, cast: :integer)).to(eq(123))
+    expect(described_class.dig("db", :nested, 1)).to(be_nil)
+    expect { described_class.dig("db", :nested, 9) }.to(raise_error(AwsSecretsManager::SecretNotFoundError))
+    expect { described_class.dig("db", :nested, "x") }.to(raise_error(AwsSecretsManager::ValidationError))
+    expect { described_class.dig("db", :nested, 1, :x) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    expect { described_class.dig("db") }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
+end

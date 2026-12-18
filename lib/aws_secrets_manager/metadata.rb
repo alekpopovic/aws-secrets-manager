@@ -7,10 +7,28 @@ module AwsSecretsManager
 
     # Read a JSON field and preserve its JSON type.
     def fetch_key(name, key, cast: nil, **options)
-      object = fetch(name, type: :key_value, **options)
+      dig(name, key, cast: cast, **options)
+    end
+
+    # Follow string keys and integer array indices into a JSON secret.
+    def dig(name, *path, cast: nil, **options)
+      raise ValidationError, "Expected a field path" if path.empty?
+
+      object = fetch(name, **options, type: :key_value)
       return if object.nil?
 
-      convert(object.fetch(key.to_s) { raise SecretNotFoundError, "Missing JSON field" }, cast)
+      value = path.reduce(object) do |current, key|
+        case current
+        when Hash then current.fetch(key.to_s)
+        when Array then current.fetch(key)
+        else raise InvalidSecretFormatError, "Cannot traverse scalar"
+        end
+      end
+      convert(value, cast)
+    rescue IndexError
+      raise SecretNotFoundError, "Missing JSON field", cause: nil
+    rescue TypeError
+      raise ValidationError, "Expected an integer array index", cause: nil
     end
 
     # Request AWS metadata without reading the secret value.
