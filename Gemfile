@@ -9,3 +9,4 @@ gem "rspec"
 gem "rubocop-shopify"
 gem "dotenv"
 gem "rails", ENV.fetch("RAILS_VERSION", "~> 8.1.0")
+gem "simplecov", "~> 1.3", require: false

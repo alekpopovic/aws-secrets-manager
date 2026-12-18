@@ -1,11 +1,29 @@
 # frozen_string_literal: true
 
+require "simplecov"
+SimpleCov.start do
+  skip "/spec/"
+  cover "lib/**/*.rb"
+end
+
 require "aws_secrets_manager"
 
 RSpec.configure do |config|
   config.example_status_persistence_file_path = ".rspec_status"
   config.disable_monkey_patching!
-  config.expect_with(:rspec) do |c|
-    c.syntax = :expect
+  config.order = :random
+  config.around do |example|
+    original = ENV.to_h
+    example.run
+  ensure
+    ENV.replace(original)
+  end
+end
+
+RSpec.shared_context("stubbed AWS") do
+  let(:client) { Aws::SecretsManager::Client.new(region: "eu-west-1", stub_responses: true) }
+
+  before do
+    allow(AwsSecretsManager).to(receive(:client).and_return(client))
   end
 end
