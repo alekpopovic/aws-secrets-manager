@@ -26,7 +26,8 @@ module AwsSecretsManager
     def stats
       @lock.synchronize do
         expire
-        { cache_entries: @entries.size, cache_evictions: @evictions, cache_hits: @hits, cache_misses: @misses }
+        { cached_string_bytes: @entries.values.sum { |entry| string_bytes(entry.last) },
+          cache_entries: @entries.size, cache_evictions: @evictions, cache_hits: @hits, cache_misses: @misses }
       end
     end
 
@@ -103,6 +104,15 @@ module AwsSecretsManager
     end
 
     private
+
+    def string_bytes(value)
+      case value
+      when String then value.bytesize
+      when Array then value.sum { |item| string_bytes(item) }
+      when Hash then value.sum { |key, item| key.bytesize + string_bytes(item) }
+      else 0
+      end
+    end
 
     def now
       Process.clock_gettime(Process::CLOCK_MONOTONIC)

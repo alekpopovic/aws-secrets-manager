@@ -126,3 +126,12 @@ RSpec.describe(AwsSecretsManager::Cache, "transient failures") do
     expect { subject.lookup(key, settings) { raise AwsSecretsManager::TransientError } }.to(raise_error(AwsSecretsManager::TransientError))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Cache, "retained strings") do
+  it "counts string bytes in nested values without exposing contents" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.cache_ttl = 10
+    subject.lookup([{ name: "id" }], settings) { [["name", { "key" => ["é", 42] }]] }
+    expect(subject.stats[:cached_string_bytes]).to(eq(9))
+  end
+end
