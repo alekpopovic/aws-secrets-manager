@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+RSpec.describe(AwsSecretsManager, "preview") do
+  include_context "stubbed AWS"
+
+  it "reports each operation without values or ENV changes" do
+    described_class.config.secret("db", type: :key_value)
+    described_class.config.on_missing = :remove
+    client.stub_responses(:get_secret_value, { secret_string: '{"oldKey":"x","sameKey":"y","goneKey":"z"}' },
+      { secret_string: '{"oldKey":"private","sameKey":"y","blockedKey":"x","newKey":"z"}' })
+    described_class.load!
+    ENV["BLOCKED_KEY"] = "other"
+    original = ENV.to_h
+    expect(described_class.plan).to(eq(create: ["NEW_KEY"], update: ["OLD_KEY"], skip: ["SAME_KEY"],
+      conflicts: ["BLOCKED_KEY"], remove: ["GONE_KEY"]))
+    expect(ENV.to_h).to(eq(original))
+  end
+end

@@ -3,6 +3,19 @@
 module AwsSecretsManager
   # Commits staged values after checking the current configuration revision.
   module Loader
+    # Fetch and evaluate configured exports without updating ENV or ownership.
+    def plan
+      settings = snapshot
+      definitions = Validator.call(settings.secrets)
+      validate_exports!(definitions, settings)
+      writer, projections = stage(definitions, settings, true)
+      @lock.synchronize do
+        check_revision!(settings)
+        writer.plan(overwrite: settings.overwrite, on_conflict: settings.on_conflict,
+          owned: @owned || {}, missing: settings.on_missing, scope: projections)
+      end
+    end
+
     private
 
     def validate_exports!(definitions, settings)
@@ -20,20 +33,13 @@ module AwsSecretsManager
     def apply(definitions, settings, overwrite:, configured: false)
       validate_exports!(definitions, settings)
       scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), settings.identifier(item[:name])] })
-      projections = definitions.map do |item|
-        settings.immutable({ region: settings.region, prefix: settings.prefix }.merge(item).merge(name: settings.identifier(item[:name]))
-          .slice(:region, :name, :type, :prefix, :mapping, :as, :only, :flatten, :version_id, :version_stage))
-      end
       token = Object.new
       @lock.synchronize do
         check_revision!(settings)
         @loads ||= {}
         scope.each { |source| @loads[source] = token }
       end
-      writer = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
-      definitions.zip(read_many(definitions, settings), projections).each do |_, result, projection|
-        writer.add(*result, projection.merge(configured: configured)) if result
-      end
+      writer, projections = stage(definitions, settings, configured)
       @lock.synchronize do
         check_revision!(settings)
         raise StaleLoadError, "Load superseded" unless scope.all? { |source| @loads[source] == token }
@@ -52,6 +58,18 @@ module AwsSecretsManager
       end
     ensure
       @lock.synchronize { @loads&.delete_if { |_, current| current == token } }
+    end
+
+    def stage(definitions, settings, configured)
+      projections = definitions.map do |item|
+        settings.immutable({ region: settings.region, prefix: settings.prefix }.merge(item).merge(name: settings.identifier(item[:name]))
+          .slice(:region, :name, :type, :prefix, :mapping, :as, :only, :flatten, :version_id, :version_stage))
+      end
+      writer = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
+      definitions.zip(read_many(definitions, settings), projections).each do |_, result, projection|
+        writer.add(*result, projection.merge(configured: configured)) if result
+      end
+      [writer, projections]
     end
   end
 end

@@ -3,25 +3,46 @@
 module AwsSecretsManager
   # Selects eligible writes and deletions using current ENV and ownership.
   module ConflictDetector
+    # Preview key names using the same decisions as write, without exposing any values.
+    def plan(overwrite:, on_conflict: :raise, owned: {}, missing: :keep, scope: [])
+      LOCK.synchronize do
+        decisions = { create: [], update: [], skip: [], conflicts: [], remove: [] }
+        @values.each do |key, value|
+          action = classify(key, value, overwrite, on_conflict, owned)
+          decisions[action] << key
+        end
+        unless missing == :keep
+          owned.each do |key, (source, previous_value)|
+            next if @values.key?(key) || !scope.include?(source.last)
+            next if ENV[key] != previous_value || @protected_keys.include?(key)
+
+            decisions[missing == :raise ? :conflicts : :remove] << key
+          end
+        end
+        decisions
+      end
+    end
+
     private
 
+    def classify(key, value, overwrite, on_conflict, owned)
+      return :create unless ENV.key?(key)
+      return :skip if ENV[key] == value
+      return :update if overwrite || (owned.key?(key) && owned[key].last == ENV[key] &&
+        owned[key].first.first(3) == @sources[key].first(3))
+
+      on_conflict == :skip ? :skip : :conflicts
+    end
+
     def resolve_conflicts(overwrite, on_conflict, owned, missing, scope)
-      pending = @values.reject do |key, value|
-        next true if ENV[key] == value
-        next false if overwrite || !ENV.key?(key) || (owned.key?(key) && owned[key].last == ENV[key] && owned[key].first.first(3) == @sources[key].first(3))
-        next true if on_conflict == :skip
+      actions = plan(overwrite: overwrite, on_conflict: on_conflict, owned: owned, missing: missing, scope: scope)
+      if actions[:conflicts].any?
+        raise SecretNotFoundError, "Previously loaded field is missing" if actions[:conflicts].any? { |key| !@values.key?(key) }
 
         raise EnvConflictError, "Environment key already defined"
       end
-      unless missing == :keep
-        owned.each do |key, (source, previous_value)|
-          next if @values.key?(key) || !scope.include?(source.last)
-          next if ENV[key] != previous_value || @protected_keys.include?(key)
-          raise SecretNotFoundError, "Previously loaded field is missing" if missing == :raise
-
-          pending[key] = nil
-        end
-      end
+      pending = @values.slice(*(actions[:create] + actions[:update]))
+      actions[:remove].each { |key| pending[key] = nil }
       pending
     end
   end
