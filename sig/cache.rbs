@@ -1,0 +1,43 @@
+module AwsSecretsManager
+  class Config::Configuration
+    attr_accessor cache_max_bytes: Integer?
+    attr_accessor coalesce: bool
+    attr_accessor env_enabled: bool
+    attr_accessor clock: ^() -> Numeric
+    attr_accessor random: ^() -> Float
+    attr_accessor negative_cache_ttl: Numeric
+    attr_accessor ttl_jitter: Integer | Float
+    attr_accessor reuse_workers: bool
+  end
+
+  class Cache
+    @clock: untyped
+    @flight: SingleFlight
+    @store: CacheStore
+  end
+
+  class CacheStore
+    attr_reader entries: Hash[untyped, untyped]
+    attr_reader bytes: Integer
+    def expire: (Numeric) -> void
+    def delete: (untyped) -> void
+    def put: (untyped, CacheEntry, Config::Configuration) -> Integer
+  end
+
+  class CacheEntry
+    def initialize: (Numeric, Numeric, untyped, Integer) -> void
+    attr_reader value: untyped
+    attr_reader bytes: Integer
+    attr_reader discard: Numeric
+    attr_reader expires: Numeric
+  end
+
+  class SingleFlight
+    def invalidate: (String) -> void
+    def call: (untyped, Numeric) { () -> untyped } -> untyped
+  end
+
+  class StrictJSON < Hash[String, untyped]
+    def self.parse: (String text, max_nesting: Integer) -> untyped
+  end
+end
