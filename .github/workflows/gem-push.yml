@@ -36,18 +36,20 @@ jobs:
           ruby -r ./lib/aws_secrets_manager/version -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
           gem build aws_secrets_manager.gemspec --strict
           ruby integration/package.rb ./*.gem
+          export GEM_HOME="$RUNNER_TEMP/package" GEM_PATH="$RUNNER_TEMP/package"
           gem install ./*.gem --no-document
           ruby -raws_secrets_manager -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
           sha256sum *.gem | tee SHA256SUMS
-          mkdir -p "$RUNNER_TEMP/package"
-          gem unpack ./*.gem --target "$RUNNER_TEMP/package"
       - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: ${{ runner.temp }}/package
+          syft-version: v1.58.0
           format: spdx-json
           output-file: sbom.spdx.json
           upload-artifact: false
           upload-release-assets: false
+      - name: Verify installed gem inventory
+        run: ruby integration/sbom.rb "$RUNNER_TEMP/package" sbom.spdx.json
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: "*.gem"
