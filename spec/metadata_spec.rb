@@ -17,3 +17,22 @@ RSpec.describe(AwsSecretsManager, "metadata and JSON fields") do
     expect { described_class.exists?("demo") }.to(raise_error(AwsSecretsManager::AccessDeniedError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "typed fields") do
+  include_context "stubbed AWS"
+
+  it "uses strict casts and masks malformed values" do
+    client.stub_responses(:get_secret_value, secret_string: '{"a":"123","b":"false","c":"[1]","d":"private","e":1}')
+    { integer: ["a", 123], float: ["a", 123.0], boolean: ["b", false], array: ["c", [1]],
+      json: ["c", [1]], string: ["e", "1"] }.each do |cast, (key, expected)|
+      expect(described_class.fetch_key("db", key, cast: cast)).to(eq(expected))
+    end
+    [:integer, :float, :boolean, :array, :json].each do |cast|
+      expect { described_class.fetch_key("db", "d", cast: cast) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError) do |error|
+        expect(error.full_message).not_to(include("private"))
+      end)
+    end
+    expect { described_class.fetch_key("db", "e", cast: :array) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    expect { described_class.fetch_key("db", "e", cast: :unknown) }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
+end

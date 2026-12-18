@@ -3,10 +3,14 @@
 module AwsSecretsManager
   # Reads selected JSON fields or AWS metadata.
   module Metadata
+    include Casting
+
     # Read a JSON field and preserve its JSON type.
-    def fetch_key(name, key, **options)
+    def fetch_key(name, key, cast: nil, **options)
       object = fetch(name, type: :key_value, **options)
-      object&.fetch(key.to_s) { raise SecretNotFoundError, "Missing JSON field" }
+      return if object.nil?
+
+      convert(object.fetch(key.to_s) { raise SecretNotFoundError, "Missing JSON field" }, cast)
     end
 
     # Request AWS metadata without reading the secret value.
