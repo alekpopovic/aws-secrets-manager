@@ -7,11 +7,28 @@ module AwsSecretsManager
 
     class Configuration
       attr_accessor :region, :client, :client_options
+      attr_accessor :overwrite, :on_conflict, :prefix
+      attr_reader :secrets
       alias_method :aws_region, :region
       alias_method :aws_region=, :region=
 
       def initialize
         @client_options = {}
+        @secrets = []
+        @overwrite = false
+        @on_conflict = :raise
+        @prefix = ""
+      end
+
+      def secret(name, type: :plaintext, **options)
+        @secrets << options.merge(name: name, type: type)
+      end
+
+      def validate!
+        unless [true, false].include?(overwrite) && [:raise, :skip].include?(on_conflict) &&
+            prefix.is_a?(String) && client_options.is_a?(Hash)
+          raise ConfigurationError, "Invalid environment or SDK configuration"
+        end
       end
     end
 
@@ -22,6 +39,7 @@ module AwsSecretsManager
     def configure
       LOCK.synchronize do
         yield config
+        @owned = {}
         clear_clients
       end
     end
@@ -29,6 +47,7 @@ module AwsSecretsManager
     def reset!
       LOCK.synchronize do
         @config = Configuration.new
+        @owned = {}
         clear_clients
       end
     end

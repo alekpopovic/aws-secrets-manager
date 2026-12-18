@@ -2,6 +2,7 @@
 
 module AwsSecretsManager
   module Validator
+    FIELDS = %w[name type version_id version_stage optional region as prefix mapping only flatten].freeze
     module_function
 
     def call(input)
@@ -13,15 +14,32 @@ module AwsSecretsManager
         raise ValidationError, "Expected a secret definition" unless entry.is_a?(Hash)
 
         secret = entry.transform_keys(&:to_s)
-        unless secret["name"].is_a?(String) && !secret["name"].strip.empty?
-          raise ValidationError, "Secret name is required"
+        invalid! unless (secret.keys - FIELDS).empty? && secret.length == entry.length
+        invalid! unless string?(secret["name"])
+        secret["type"] = secret["type"].to_s
+        invalid! unless %w[plaintext key_value binary].include?(secret["type"])
+        secret.slice("as", "region", "version_id", "version_stage").each_value { |v| invalid! unless string?(v) }
+        secret.slice("optional", "flatten").each_value { |v| invalid! unless [true, false].include?(v) }
+        invalid! unless secret.fetch("prefix", "").is_a?(String)
+        only = secret.fetch("only", [])
+        mapping = secret.fetch("mapping", {})
+        invalid! unless only.is_a?(Array) && only.all? { |key| string?(key) }
+        invalid! unless mapping.is_a?(Hash) && mapping.all? { |k, v| string?(k) && string?(v) }
+        if secret["type"] == "key_value"
+          invalid! if secret.key?("as")
+        else
+          invalid! if !(secret.keys & %w[only mapping flatten]).empty?
         end
-        type = secret["type"].to_s
-        raise ValidationError, "Unsupported secret type" unless %w[plaintext key_value binary].include?(type)
-
-        options = secret.slice("version_id", "version_stage", "optional", "region").transform_keys(&:to_sym)
-        options.merge(name: secret["name"], type: type)
+        secret.transform_keys(&:to_sym)
       end
+    end
+
+    def string?(value)
+      value.is_a?(String) && !value.strip.empty?
+    end
+
+    def invalid!
+      raise ValidationError, "Invalid secret definition"
     end
   end
 end
