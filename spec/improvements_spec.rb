@@ -186,3 +186,66 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     manager.close
   end
 end
+
+RSpec.describe(AwsSecretsManager::SingleFlight) do
+  it "rejects recursion and releases waiters on failure" do
+    keys = [{ name: "key" }]
+    started = Queue.new
+    finish = Queue.new
+    leader = Thread.new do
+      subject.call(keys, 1) do
+        started << true
+        finish.pop
+        raise AwsSecretsManager::TransientError
+      end
+    rescue AwsSecretsManager::TransientError
+      :failed
+    end
+    started.pop
+    expect { subject.call(keys, 0) }.to(raise_error(AwsSecretsManager::FetchError))
+    waiter = Thread.new do
+      subject.call(keys, 2)
+    rescue AwsSecretsManager::TransientError
+      :failed
+    end
+    Timeout.timeout(2) { Thread.pass until waiter.status == "sleep" }
+    finish << true
+    expect([leader.value, waiter.value]).to(eq([:failed, :failed]))
+    expect { subject.call(keys, 1) { subject.call(keys, 1) } }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    subject.call(keys, 1) { subject.invalidate("key") }
+  ensure
+    finish << true
+  end
+end
+
+RSpec.describe(AwsSecretsManager::WorkerPool) do
+  it "supports nested reads and predictable shutdown" do
+    pool = described_class.new(1)
+    pool.run([1]) { pool.run([2]) { pool.close } }
+    expect { pool.run([3]) }.to(raise_error(AwsSecretsManager::StaleLoadError))
+  end
+end
+
+RSpec.describe(AwsSecretsManager::Manager, "cache properties") do
+  it "rejects bad budgets and timing inputs" do
+    [{ cache_max_bytes: 0 }, { ttl_jitter: 1 }, { negative_cache_ttl: -1 }].each do |options|
+      expect { described_class.new(**options) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    end
+  end
+
+  it "discards expired entries while preserving live entries and resizes the pool" do
+    now = 0
+    manager = described_class.new(region: "eu-west-1", client_options: { stub_responses: true },
+      clock: -> { now }, concurrency: 2, reuse_workers: true, batch: true)
+    manager.client.stub_responses(:get_secret_value, secret_string: "ok")
+    [1, 3, 2].each { |ttl| manager.config.secret("key", cache_ttl: ttl, as: "TEST_#{ttl}") }
+    manager.load!
+    now = 1
+    expect(manager.stats[:cache_entries]).to(eq(2))
+    manager.config.concurrency = 3
+    manager.load!
+    manager.configure { |settings| settings.batch = false }
+  ensure
+    manager.close
+  end
+end

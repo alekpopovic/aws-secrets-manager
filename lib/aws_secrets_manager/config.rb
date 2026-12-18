@@ -150,7 +150,10 @@ module AwsSecretsManager
     # Stop polling and clear configuration and cache without deleting ENV values.
     def reset!
       stop_refresh!
-      @lock.synchronize { pool = @workers; @workers = nil; pool }&.close
+      @lock.synchronize {
+        pool = @workers
+        @workers = nil
+        pool }&.close
       @refresh_options = nil
       @lock.synchronize do
         @config = Configuration.new(@lock)
