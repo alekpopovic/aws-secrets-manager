@@ -7,9 +7,9 @@ module AwsSecretsManager
 
     # Only remove fields previously exported by the same configured projection.
     def apply(definitions, settings, overwrite:, configured: false)
-      scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), item[:name]] })
+      scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), settings.identifier(item[:name])] })
       projections = definitions.map do |item|
-        settings.immutable({ region: settings.region, prefix: settings.prefix }.merge(item)
+        settings.immutable({ region: settings.region, prefix: settings.prefix }.merge(item).merge(name: settings.identifier(item[:name]))
           .slice(:region, :name, :type, :prefix, :mapping, :as, :only, :flatten, :version_id, :version_stage))
       end
       token = Object.new

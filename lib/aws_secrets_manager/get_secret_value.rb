@@ -48,7 +48,7 @@ module AwsSecretsManager
 
     # Evict cached versions of the specified secret.
     def invalidate!(name)
-      @lock.synchronize { @cache&.invalidate(name) }
+      @lock.synchronize { @cache&.invalidate(config.identifier(name)) }
       true
     end
 
@@ -104,7 +104,7 @@ module AwsSecretsManager
       end
       keys = definitions.map do |item|
         settings.immutable(item.slice(:cache_ttl, :name, :type, :optional, :version_id, :version_stage)
-          .merge(region: item.fetch(:region, settings.region), revision: settings.revision))
+          .merge(name: settings.identifier(item[:name]), region: item.fetch(:region, settings.region), revision: settings.revision))
       end
       cache.lookup(keys, settings) do |missing|
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)

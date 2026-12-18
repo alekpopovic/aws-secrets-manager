@@ -11,7 +11,7 @@ module AwsSecretsManager
       include Redacted
 
       # Supported manager keyword options.
-      OPTIONS = %i[stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -53,6 +53,7 @@ module AwsSecretsManager
         @on_conflict = :raise
         @on_missing = :keep
         @prefix = ""
+        @secret_prefix = ""
         @protected_keys = %w[PATH HOME RUBYOPT RUBYLIB LD_PRELOAD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN].freeze
       end
 
@@ -90,7 +91,15 @@ module AwsSecretsManager
         raise ConfigurationError, "Cannot load YAML configuration", cause: nil
       end
 
+      # Resolve an AWS identifier without altering a full ARN.
+      def identifier(name)
+        return name if secret_prefix.empty? || name.start_with?("arn:")
+
+        [secret_prefix.delete_suffix("/"), name.delete_prefix("/")].join("/")
+      end
+
       def validate!
+        raise ConfigurationError, "Invalid secret prefix" unless secret_prefix.is_a?(String)
         raise ConfigurationError, "Invalid stale window" unless Validator.duration?(stale_if_error)
         raise ConfigurationError, "Invalid cache wait timeout" unless Validator.duration?(cache_wait_timeout)
         unless (region.nil? || Validator.region?(region)) && (client.nil? || client.respond_to?(:get_secret_value)) &&
