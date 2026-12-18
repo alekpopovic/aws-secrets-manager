@@ -47,3 +47,17 @@ jobs:
           trap 'docker rm -f asm-test' EXIT
           curl --fail --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:4566/_localstack/health
           LOCALSTACK_ENDPOINT=http://127.0.0.1:4566 bundle exec ruby -Ilib integration/localstack.rb
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      QUALITY_TOOLS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+          cache-version: quality
+      - run: bundle exec rbs -I sig validate
+      - run: bundle exec steep check -j 2
+      - run: bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::EnvWriter#normalize'

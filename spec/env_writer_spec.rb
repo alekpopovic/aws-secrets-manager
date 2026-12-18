@@ -69,3 +69,15 @@ RSpec.describe(AwsSecretsManager::Redacted) do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager::EnvWriter) do
+  it "normalizes every acronym, repeated separator and word boundary" do
+    subject.add("HTTPServerXMLParser---apiKeyName", "1")
+    subject.add("Z", "2")
+    expect(subject.write(overwrite: true)).to(eq("HTTP_SERVER_XML_PARSER_API_KEY_NAME" => "1", "Z" => "2"))
+  end
+
+  it "rejects keys starting with digits with a sanitized message" do
+    expect { subject.add("0demo", "private") }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError, "Invalid environment key"))
+  end
+end
