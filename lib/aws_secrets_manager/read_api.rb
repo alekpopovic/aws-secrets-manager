@@ -23,7 +23,7 @@ module AwsSecretsManager
   end
 
   # Per-item result. Diagnostics expose only exception classes.
-  ReadResult = Struct.new(:value, :error, keyword_init: true) do
+  class ReadResult < Struct.new(:value, :error, keyword_init: true)
     include Redacted
 
     # True for successful and optional missing reads.
@@ -34,6 +34,8 @@ module AwsSecretsManager
 
   # Explicit read operations without environment changes.
   module ReadAPI
+    # @type instance: AwsSecretsManager::Manager
+
     # Bind JSON field lookups to a secret.
     def secret(name, **options)
       Secret.new(self, name, options)
@@ -41,7 +43,7 @@ module AwsSecretsManager
 
     # Require a successful read even when the supplied options specify optional.
     def fetch!(name, **options)
-      fetch(name, **options, optional: false)
+      fetch(name, **options, optional: false) || raise(SecretNotFoundError, "Missing required secret")
     end
 
     # Return an ordered result for every item, preserving duplicate names and failures.

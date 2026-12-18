@@ -3,6 +3,7 @@
 module AwsSecretsManager
   # Public secret read, export and cache management operations.
   module GetSecretValue
+    # @type instance: AwsSecretsManager::Manager
     include SecretReader
     include Loader
     include Metadata
@@ -101,7 +102,7 @@ module AwsSecretsManager
       @lock.synchronize do
         config.validate!
         unless @ownership_revision.equal?(config.source_revision)
-          @owned = {}
+          @owned = Hash.new
           @ownership_revision = config.source_revision
         end
         config.dup.freeze

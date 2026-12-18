@@ -1,0 +1,320 @@
+module AwsSecretsManager
+
+  module BatchFetcher : Object
+    @lock: Monitor
+    include BatchPlanner
+    include ReadPolicy
+    private
+    def read_uncached: (untyped definitions, untyped settings, untyped deadline) -> untyped
+    def run_tasks: (untyped tasks, untyped settings) { (?) -> untyped } -> untyped
+    def connection: (untyped region, untyped settings) -> untyped
+  end
+
+  module BatchPlanner : Object
+    @lock: Monitor
+    private
+    def grouped_tasks: (untyped definitions) -> untyped
+  end
+
+  class CLI
+    @manager: untyped
+    include Redacted
+    def initialize: (?untyped manager) -> void
+    def run: (untyped arguments) -> untyped
+  end
+
+  module Client : Object
+    @lock: Monitor
+    @factory: untyped
+    private
+    def clear_clients: () -> untyped
+  end
+
+  class ClientFactory
+    @clients: untyped
+    include Redacted
+    def initialize: () -> void
+    def build: (untyped settings, untyped region) -> untyped
+  end
+
+  class Commands
+    @manager: untyped
+    include Redacted
+    OFFLINE: Array[String]
+    HELP: Hash[String, String]
+    def initialize: (untyped manager) -> void
+    def call: (untyped command, untyped path, untyped args, untyped json) -> untyped
+  end
+
+  class MetadataCommand
+    @manager: untyped
+    include Redacted
+    def initialize: (untyped manager) -> void
+    def call: (untyped command) -> untyped
+  end
+
+  class SetupCommand
+    def call: (untyped command, untyped path, untyped args) -> untyped
+    private
+    def schema: () -> Hash[Symbol, untyped]
+  end
+
+  module Config : Object
+    @lock: Monitor
+    class Configuration
+      attr_reader revision: Object
+      attr_reader source_revision: Object
+      def identifier: (String name) -> String
+      include Redacted
+      include ConfigurationValidator
+      OPTIONS: Array[Symbol]
+      def immutable: (untyped value) -> untyped
+      def initialize: (?untyped lock) -> void
+      def assume_role: (role_arn: untyped, session_name: untyped, ?region: untyped, **untyped options) -> untyped
+    end
+    def close: () -> true
+  end
+
+  module ConfigurationValidator : Object
+    def validate!: () -> untyped
+  end
+
+  class EnvWriter
+    @max_keys: untyped
+    @protected_keys: untyped
+    @values: untyped
+    @sources: untyped
+    include Redacted
+    include ConflictDetector
+    include KeyNormalizer
+    attr_reader sources: untyped
+    attr_reader skipped_conflicts: untyped
+    def initialize: (?untyped protected_keys, ?max_keys: ::Integer) -> void
+    def add: (untyped name, untyped value, ?::Hash[untyped, untyped] secret) -> untyped
+    def write: (overwrite: untyped, ?on_conflict: ::Symbol, ?owned: ::Hash[untyped, untyped], ?missing: ::Symbol, ?scope: untyped) -> untyped
+    private
+    def flatten: (untyped pairs, ?untyped path, ?::Hash[untyped, untyped] output) -> untyped
+  end
+
+  module ErrorMapper
+    ERRORS: { "Throttling" => untyped, "ServiceUnavailableException" => untyped, "LimitExceededException" => untyped, "ExpiredTokenException" => untyped, "UnrecognizedClientException" => untyped, "InvalidParameterException" => untyped, "InvalidRequestException" => untyped, "ThrottlingException" => untyped, "InternalServiceError" => untyped, "ResourceNotFoundException" => untyped, "AccessDeniedException" => untyped, "AccessDenied" => untyped, "DecryptionFailure" => untyped }
+  end
+
+  class CredentialsError < FetchError
+  end
+
+  class InvalidRequestError < FetchError
+  end
+
+  class Fetcher
+    @settings: untyped
+    @client: untyped
+    include Redacted
+    include Parsers
+    include ErrorMapper
+    def initialize: (untyped client, ?untyped settings) -> void
+    def fetch: (untyped secret) -> untyped
+    def batch: (untyped secrets) -> untyped
+    private
+    def report_retries: (untyped response) -> (nil | untyped)
+  end
+
+  module GetSecretValue : Object, _HasConfig
+    @lock: Monitor
+    include SecretReader
+    include Loader
+    include Metadata
+    include ReadAPI
+    private
+    def snapshot: () -> untyped
+    def check_revision!: (untyped settings) -> (untyped | nil)
+  end
+
+  module Instrumentation : Object
+    @lock: Monitor
+    private
+    def measure: (untyped settings, untyped event, untyped count) { () -> untyped } -> untyped
+  end
+
+  module KeyNormalizer : Object
+    private
+    def normalize: (untyped key) -> untyped
+  end
+
+  module LoadTransaction : Object
+    @lock: Monitor
+    private
+    def apply: (untyped definitions, untyped settings, overwrite: untyped, ?configured: bool) -> untyped
+  end
+
+  module Loader : Object
+    @lock: Monitor
+    include Projection
+    include LoadTransaction
+    def plan: () -> untyped
+    private
+    def validate_exports!: (untyped definitions, untyped settings) -> untyped
+    def stage: (untyped definitions, untyped settings, untyped configured) -> ::Array[untyped]
+  end
+
+  module Metadata : Object, _HasConfig
+    @lock: Monitor
+    include Casting
+    UNSET: untyped
+    def fetch_key: (untyped name, untyped key, ?cast: untyped, **untyped options) -> untyped
+    def dig: (untyped name, *untyped path, ?cast: untyped, ?default: untyped, **untyped options) -> untyped
+    def describe: (untyped name, ?region: untyped) -> untyped
+    def versions: (String name, ?region: untyped) -> Array[Hash[Symbol, untyped]]
+    def rotation_status: (String name, **untyped options) -> Hash[Symbol, untyped]
+    def changed?: (String name, version_id: untyped, **untyped options) -> bool
+    def exists?: (untyped name, **untyped options) -> untyped
+  end
+
+  module Projection : Object
+    @lock: Monitor
+    private
+    def projections_for: (untyped definitions, untyped settings) -> untyped
+  end
+
+
+  class Secret
+    @manager: Manager
+    @name: untyped
+    @options: untyped
+    include Redacted
+    def initialize: (untyped manager, untyped name, untyped options) -> void
+    def fetch: (untyped key, **untyped options) -> untyped
+    def dig: (*untyped path, **untyped options) -> untyped
+  end
+
+  module ReadAPI : Object
+    @lock: Monitor
+    def secret: (String name, **untyped options) -> Secret
+    def fetch!: (String name, **untyped options) -> (String | Hash[String, untyped])
+    def fetch_many: (Array[String | definition] items) -> Array[ReadResult]
+    def cache_info: (String name) -> Array[Hash[Symbol, untyped]]
+    def cached?: (String name) -> bool
+    def preload!: (?force: bool) -> Integer
+    def refresh!: (String name, **untyped options) -> value
+  end
+
+  module ReadPolicy : Object
+    @lock: Monitor
+    private
+    def regional_read: (untyped items, untyped settings, untyped deadline) { (?) -> untyped } -> untyped
+    def attempt: (untyped region, untyped settings, untyped deadline) { (untyped) -> untyped } -> untyped
+  end
+
+  class Readiness
+    @app: untyped
+    @manager: untyped
+    @path: untyped
+    include Redacted
+    def initialize: (untyped app, ?manager: untyped, ?path: ::String) -> void
+    def call: (Hash[String, untyped] env) -> untyped
+  end
+
+  module Redacted
+    def pretty_print: (untyped printer) -> untyped
+  end
+
+  class RefreshSchedule
+    @random: untyped
+    @interval: untyped
+    @jitter: untyped
+    @delay: untyped
+    def initialize: (untyped interval, untyped jitter, ?random: untyped) -> void
+    def delay: () -> untyped
+    def reset: () -> untyped
+    def backoff: () -> untyped
+  end
+
+  class RefreshState
+    @last_at: untyped
+    @error: untyped
+    attr_reader last_at: untyped
+    attr_reader error: untyped
+    def success: () -> untyped
+    def failure: (untyped error) -> untyped
+  end
+
+  class Refresher
+    @state: untyped
+    @waiter: untyped
+    @mutex: untyped
+    @condition: untyped
+    @thread: untyped
+    include Redacted
+    attr_reader state: untyped
+    def initialize: (untyped manager, interval: untyped, on_error: untyped, ?jitter: ::Float, ?cache_only: bool, ?waiter: untyped) ?{ (?) -> untyped } -> void
+    def running?: () -> untyped
+    def stop: () -> untyped
+    private
+    def notify: (untyped handler) -> untyped
+    def wait: (untyped interval) -> untyped
+  end
+
+  module Refresh : Object
+    @lock: Monitor
+  end
+
+  class Schema
+    def string: (String | Symbol key, **untyped options) -> untyped
+    def integer: (String | Symbol key, **untyped options) -> untyped
+    def boolean: (String | Symbol key, **untyped options) -> untyped
+    def float: (String | Symbol key, **untyped options) -> untyped
+    def array: (String | Symbol key, **untyped options) -> untyped
+    def json: (String | Symbol key, **untyped options) -> untyped
+    @config: untyped
+    @fields: untyped
+    include Redacted
+    include Casting
+    attr_reader config: untyped
+    def initialize: (untyped config) -> void
+    def field: (untyped key, ?cast: untyped, ?required: bool, ?default: untyped, ?validate: untyped) -> untyped
+    def seal: () -> untyped
+    def apply: (untyped object) -> untyped
+  end
+
+  module SecretReader : Object
+    @lock: Monitor
+    @cache: untyped
+    @cache_revision: untyped
+    include BatchFetcher
+    include Instrumentation
+    private
+    def active_cache: () -> untyped
+    def read_many: (untyped definitions, ?untyped settings, ?force: bool) -> untyped
+  end
+
+  class WorkerPool
+    @size: untyped
+    @work: untyped
+    @threads: untyped
+    include Redacted
+    attr_reader size: untyped
+    def initialize: (untyped size) -> void
+    def run: (untyped tasks) { (?) -> untyped } -> untyped
+    def close: (?wait: bool) -> untyped
+  end
+
+  module YamlLoader
+    LIMIT: 1048576
+    def self.read: (untyped path) -> untyped
+    def self.check: (untyped node, untyped depth) -> untyped
+  end
+
+end
+
+module AwsSecretsManager
+  # Configuration access needed by value converters.
+  interface _HasConfig
+    def config: () -> Config::Configuration
+  end
+end
+
+module AwsSecretsManager
+  module Errors
+    Error: singleton(AwsSecretsManager::Error)
+  end
+end

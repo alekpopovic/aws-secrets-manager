@@ -36,6 +36,7 @@ module AwsSecretsManager
           begin
             if cache_only
               manager.preload!(force: true)
+              # @type var keys: Array[String]
               keys = []
             else
               keys = manager.reload!
@@ -84,6 +85,8 @@ module AwsSecretsManager
 
   # Controls a background polling worker owned by one manager.
   module Refresh
+    # @type instance: AwsSecretsManager::Manager
+
     # Poll configured secrets in the background. The block receives changed key names.
     def start_refresh!(**options, &hook)
       if options[:cache_only]
@@ -95,7 +98,7 @@ module AwsSecretsManager
       @refresh_lock.synchronize do
         raise ConfigurationError, "Refresh already running" if refresh_running?
 
-        @refresher = Refresher.new(self, **options, &hook)
+        @refresher = Refresher.new(self, interval: options.fetch(:interval), on_error: options.fetch(:on_error), **options.except(:interval, :on_error), &hook)
         @refresh_options = [options, hook]
         true
       end
@@ -107,7 +110,7 @@ module AwsSecretsManager
         @workers = nil
         clear_clients
         clear_cache!
-        @loads = {}
+        @loads = Hash.new
         @requests = 0
       end
       restart_refresh! if @refresher && !refresh_running?
@@ -119,7 +122,7 @@ module AwsSecretsManager
       raise ConfigurationError, "No previous refresh settings" unless options
 
       stop_refresh!
-      start_refresh!(**options, &hook)
+      start_refresh!(interval: options.fetch(:interval), on_error: options.fetch(:on_error), **options.except(:interval, :on_error), &hook)
     end
 
     # Return true when the poller is alive.

@@ -3,6 +3,8 @@
 module AwsSecretsManager
   # Bound an entire group of SDK reads, including regional retries.
   module ReadPolicy
+    # @type instance: AwsSecretsManager::Manager
+
     private
 
     def regional_read(items, settings, deadline, &operation)
@@ -19,10 +21,11 @@ module AwsSecretsManager
     def attempt(region, settings, deadline)
       circuit = settings.circuit_threshold.positive?
       if circuit
+        # @type var state: untyped
         state = nil
         @lock.synchronize do
           check_revision!(settings)
-          @circuits = {} unless @circuit_revision.equal?(settings.revision)
+          @circuits = Hash.new unless @circuit_revision.equal?(settings.revision)
           @circuit_revision = settings.revision
           state = @circuits[region] ||= [0, nil]
           raise TransientError, "Regional circuit open" if state.last && settings.clock.call < state.last

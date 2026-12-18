@@ -28,6 +28,7 @@ module AwsSecretsManager
         raise ConfigurationError, "YAML nesting limit" if depth > 64
 
         if node.mapping?
+          # @type var seen: Hash[String, bool]
           seen = {}
           node.children.each_slice(2) do |key, _|
             raise ConfigurationError, "Invalid or repeated YAML key" unless key.scalar? && !seen.key?(key.value)

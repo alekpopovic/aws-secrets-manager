@@ -50,7 +50,8 @@ module AwsSecretsManager
       @next_expiry = entry.discard if entry.discard < @next_expiry
       count = 0
       while @entries.size > settings.cache_size || (settings.cache_max_bytes && @bytes > settings.cache_max_bytes)
-        @bytes -= @entries.shift.last.bytes
+        _, removed = @entries.shift || raise("Inconsistent cache size")
+        @bytes -= removed.bytes
         count += 1
       end
       count

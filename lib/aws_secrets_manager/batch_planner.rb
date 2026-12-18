@@ -6,6 +6,7 @@ module AwsSecretsManager
     private
 
     def grouped_tasks(definitions)
+      # @type var tasks: Array[Array[Integer]]
       tasks = []
       definitions.each_index.group_by { |index| definitions[index][:region] }.each_value do |indices|
         batchable, single = indices.partition do |index|

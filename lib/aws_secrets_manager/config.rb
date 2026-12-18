@@ -3,6 +3,8 @@
 module AwsSecretsManager
   # Configures the default API and isolated manager instances.
   module Config
+    # @type instance: AwsSecretsManager::Manager
+
     PLAINTEXT = "plaintext"
     KEY_VALUE = "key_value"
 
@@ -19,6 +21,7 @@ module AwsSecretsManager
         attr_reader field
 
         define_method("#{field}=") do |value|
+          # @type self: AwsSecretsManager::Config::Configuration
           @lock.synchronize do
             if (field == :client && !client.equal?(value)) || ([:client_options, :regional_credentials].include?(field) && public_send(field) != value)
               @source_revision = Object.new
@@ -54,13 +57,13 @@ module AwsSecretsManager
         @clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
         @coalesce = false
         @reuse_workers = false
-        @regional_credentials = {}.freeze
-        @failover_regions = {}.freeze
+        @regional_credentials = Hash.new.freeze
+        @failover_regions = Hash.new.freeze
         @circuit_threshold = 0
         @circuit_cooldown = 30
         @operation_timeout = nil
-        @client_options = {}.freeze
-        @secrets = [].freeze
+        @client_options = Hash.new.freeze
+        @secrets = Array.new.freeze
         @overwrite = false
         @strict = @require_prefix = @require_allowlist = false
         @batch = false
@@ -154,7 +157,7 @@ module AwsSecretsManager
         @workers&.close(wait: false)
         @workers = nil
         @config = candidate
-        @loads = {}
+        @loads = Hash.new
         @cache = Cache.new
         @requests = 0
         clear_clients
@@ -177,8 +180,8 @@ module AwsSecretsManager
       @refresh_options = nil
       @lock.synchronize do
         @config = Configuration.new(@lock)
-        @loads = {}
-        @owned = {}
+        @loads = Hash.new
+        @owned = Hash.new
         @cache = Cache.new
         @requests = 0
         clear_clients

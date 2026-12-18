@@ -3,6 +3,7 @@
 module AwsSecretsManager
   # Resolve identifiers and coordinate the configured cache with regional reads.
   module SecretReader
+    # @type instance: AwsSecretsManager::Manager
     include BatchFetcher
     include Instrumentation
 

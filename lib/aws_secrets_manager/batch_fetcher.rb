@@ -3,6 +3,7 @@
 module AwsSecretsManager
   # Groups requests by region and preserves caller order.
   module BatchFetcher
+    # @type instance: AwsSecretsManager::Manager
     include BatchPlanner
     include ReadPolicy
 

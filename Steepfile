@@ -2,11 +2,9 @@
 
 target :api do
   signature "sig"
+  signature "type_support"
+  check "lib"
+  library "timeout", "optparse", "yaml", "fileutils", "psych"
   library "json", "monitor"
   check "integration/typecheck.rb"
-  check "lib/aws_secrets_manager/casting.rb"
-  check "lib/aws_secrets_manager/validator.rb"
-  check "lib/aws_secrets_manager/parsers.rb"
-  check "lib/aws_secrets_manager/cache.rb"
-  check "lib/aws_secrets_manager/conflict_detector.rb"
 end

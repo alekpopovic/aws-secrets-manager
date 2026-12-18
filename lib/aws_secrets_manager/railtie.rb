@@ -15,7 +15,7 @@ module AwsSecretsManager
 
       app.reloader.before_class_unload { AwsSecretsManager.stop_refresh! }
       app.reloader.to_prepare do
-        AwsSecretsManager.start_refresh!(**options.refresh) unless AwsSecretsManager.refresh_running?
+        AwsSecretsManager.start_refresh!(interval: options.refresh.fetch(:interval), on_error: options.refresh.fetch(:on_error), **options.refresh.except(:interval, :on_error)) unless AwsSecretsManager.refresh_running?
       end
     end
 
@@ -41,6 +41,7 @@ module AwsSecretsManager
 
             settings.public_send("#{key}=", value)
           end
+          # @type var original: (^(Symbol, **untyped) -> untyped)?
           original = settings.instrumenter
           settings.instrumenter = lambda do |event, **payload|
             ActiveSupport::Notifications.instrument("#{event}.aws_secrets_manager", payload)

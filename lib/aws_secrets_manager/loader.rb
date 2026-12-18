@@ -3,6 +3,7 @@
 module AwsSecretsManager
   # Commits staged values after checking the current configuration revision.
   module Loader
+    # @type instance: AwsSecretsManager::Manager
     include Projection
     include LoadTransaction
 
@@ -28,11 +29,11 @@ module AwsSecretsManager
         if (settings.strict || settings.require_prefix) && item.fetch(:prefix, settings.prefix).strip.empty?
           raise ValidationError, "An ENV prefix is required"
         end
-        if (settings.strict || settings.require_allowlist) && item[:type] == "key_value" && item.fetch(:only, []).empty?
+        if (settings.strict || settings.require_allowlist) && item[:type] == "key_value" && item.fetch(:only, Array.new).empty?
           raise ValidationError, "An explicit field allowlist is required"
         end
         sample = if item[:type] == "key_value"
-          item.fetch(:only, []).to_h { |key| [key, ""] }
+          item.fetch(:only, Array.new).to_h { |key| [key, ""] }
         else
           ""
         end

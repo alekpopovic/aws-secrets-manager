@@ -15,3 +15,13 @@ keys.each { |key| ENV.fetch(key) }
 # @type var running: bool
 running = manager.refresh_running?
 manager.stop_refresh! if running
+manager.config.secret("typed", type: :key_value) do |fields|
+  fields.integer(:port, default: 5432)
+  fields.string(:host, required: true)
+end
+# @type var results: Array[AwsSecretsManager::ReadResult]
+results = manager.fetch_many(["typed"])
+results.each(&:success?)
+manager.preload!(force: true)
+manager.cache_info("typed")
+manager.close

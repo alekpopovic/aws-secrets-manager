@@ -3,6 +3,8 @@
 module AwsSecretsManager
   # Validate manager options without constructing a client or contacting AWS.
   module ConfigurationValidator
+    # @type instance: AwsSecretsManager::Config::Configuration
+
     # Reject incompatible options before committing configuration.
     def validate!
       unless [max_secret_size, max_json_depth, max_env_keys].all? { |limit| limit.is_a?(Integer) && limit.positive? } && max_json_depth <= 100

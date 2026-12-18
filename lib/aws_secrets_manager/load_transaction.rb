@@ -3,6 +3,8 @@
 module AwsSecretsManager
   # Guard a staged load against superseding reads and configuration changes.
   module LoadTransaction
+    # @type instance: AwsSecretsManager::Manager
+
     private
 
     # Only remove fields previously exported by the same configured projection.
@@ -14,16 +16,17 @@ module AwsSecretsManager
       token = Object.new
       @lock.synchronize do
         check_revision!(settings)
-        @loads ||= {}
+        @loads ||= Hash.new
         scope.each { |source| @loads[source] = token }
       end
       writer, projections, loaded = stage(definitions, settings, configured)
-      notifications = []
+      # @type var notifications: Array[[untyped, String]]
+      notifications = Array.new
       changed = @lock.synchronize do
         check_revision!(settings)
         raise StaleLoadError, "Load superseded" unless scope.all? { |source| @loads[source] == token }
 
-        @owned ||= {}
+        @owned ||= Hash.new
         changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned,
           missing: configured ? settings.on_missing : :keep, scope: projections)
         changes.each do |key, value|

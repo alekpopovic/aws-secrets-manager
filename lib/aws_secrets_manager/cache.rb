@@ -74,7 +74,7 @@ module AwsSecretsManager
       found = @lock.synchronize do
         expire
         keys.uniq.each { |key| @entries[key] = @entries.delete(key) if @entries.key?(key) }
-        force ? {} : @entries.slice(*keys).select { |_, entry| entry.expires > now }
+        force ? Hash.new : @entries.slice(*keys).select { |_, entry| entry.expires > now }
       end
       missing = keys.uniq - found.keys
       @lock.synchronize do

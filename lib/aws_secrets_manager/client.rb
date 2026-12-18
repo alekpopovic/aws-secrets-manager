@@ -3,6 +3,8 @@
 module AwsSecretsManager
   # Provides per-manager access to regional SDK clients.
   module Client
+    # @type instance: AwsSecretsManager::Manager
+
     # Return the cached AWS SDK client for a region.
     def client(region = config.region)
       @lock.synchronize do

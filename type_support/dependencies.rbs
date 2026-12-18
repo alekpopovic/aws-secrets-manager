@@ -1,0 +1,80 @@
+module Rails
+  def self.application: () -> untyped
+  def self.logger: () -> untyped
+  class Railtie
+    def self.config: () -> untyped
+    def self.initializer: (String, **untyped) { (untyped) -> untyped } -> void
+    def self.generators: () { () -> untyped } -> void
+    def self.rake_tasks: () { () -> untyped } -> void
+  end
+  module Generators
+    class Base
+      def self.namespace: (String) -> void
+      def self.desc: (String) -> void
+      def self.source_root: (String) -> void
+      def self.class_option: (Symbol, **untyped) -> void
+      def options: () -> untyped
+      def template: (String, String) -> void
+    end
+  end
+end
+class Thor
+  class Error < StandardError
+  end
+end
+module ActiveSupport
+  class OrderedOptions
+  end
+  module Notifications
+    def self.instrument: (String, untyped) -> void
+  end
+end
+module Aws
+  class AssumeRoleCredentials
+    def initialize: (**untyped) -> void
+  end
+  module STS
+    module Errors
+      class ServiceError < StandardError
+      end
+    end
+  end
+  module SecretsManager
+    class Client
+      def initialize: (**untyped) -> void
+      def self.plugins: () -> Array[untyped]
+    end
+    module Errors
+      class ServiceError < StandardError
+        def code: () -> String
+      end
+    end
+  end
+end
+module Seahorse
+  module Client
+    class NetworkingError < StandardError
+    end
+  end
+end
+module AwsSecretsManager
+  class Railtie < Rails::Railtie
+    def self.apply: (untyped options) -> (nil | untyped)
+  end
+end
+module AwsSecretsManager
+  module Generators
+    class InstallGenerator < Rails::Generators::Base
+      def create_initializer: () -> untyped
+    end
+  end
+end
+class Hash[unchecked out K, unchecked out V]
+  def deep_stringify_keys: () -> Hash[String, untyped]
+end
+module AwsSecretsManager
+  class CLI
+    private
+    def exec: ([String, String], *String) -> bot
+  end
+end

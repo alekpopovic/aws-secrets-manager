@@ -15,6 +15,7 @@ module AwsSecretsManager
 
     %i[string integer float boolean array json].each do |type|
       define_method(type) do |key, **options|
+        # @type self: AwsSecretsManager::Schema
         field(key, cast: type, **options)
       end
     end

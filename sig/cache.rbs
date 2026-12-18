@@ -41,3 +41,22 @@ module AwsSecretsManager
     def self.parse: (String text, max_nesting: Integer) -> untyped
   end
 end
+
+module AwsSecretsManager
+  class Cache
+    def info: (String name) -> Array[Hash[Symbol, untyped]]
+  end
+  class Config::Configuration
+    attr_accessor operation_timeout: Numeric?
+    attr_accessor circuit_threshold: Integer
+    attr_accessor circuit_cooldown: Numeric
+    attr_accessor regional_credentials: Hash[String, untyped]
+    attr_accessor failover_regions: Hash[String, String]
+  end
+  class ReadResult
+    def initialize: (?value: untyped, ?error: Class) -> void
+    attr_reader value: untyped
+    attr_reader error: Class?
+    def success?: () -> bool
+  end
+end

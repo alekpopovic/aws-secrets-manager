@@ -18,14 +18,15 @@ module AwsSecretsManager
 
     # Stage fields for a single secret and reject duplicate target names.
     def add(name, value, secret = {})
-      pairs = value.is_a?(Hash) ? value : { secret.fetch(:as, name) => value }
+      # @type var pairs: Hash[String, untyped]
+      pairs = value.is_a?(Hash) ? value : Hash[secret.fetch(:as, name), value]
       pairs = flatten(pairs) if secret[:flatten]
       pairs.each do |key, item|
         next if secret[:only] && !secret[:only].include?(key)
 
         source = [secret[:region], secret.fetch(:name, name), key].map { |part| part&.dup&.freeze }
         source << (secret.except(:configured) if secret[:configured])
-        key = secret.fetch(:mapping, {}).fetch(key, key)
+        key = secret.fetch(:mapping, Hash.new).fetch(key, key)
         unless item.is_a?(String) || item.is_a?(Numeric) || item == true || item == false
           raise InvalidSecretFormatError, "Expected a scalar value"
         end

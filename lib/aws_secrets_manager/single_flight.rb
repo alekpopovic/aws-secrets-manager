@@ -7,7 +7,7 @@ module AwsSecretsManager
 
     def initialize
       @lock = Monitor.new
-      @pending = {}
+      @pending = Hash.new
     end
 
     # Detach pending calls on explicit invalidation.

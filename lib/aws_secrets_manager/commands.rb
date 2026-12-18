@@ -32,7 +32,7 @@ module AwsSecretsManager
         json ? definitions : definitions.map { |item| "#{item[:type]} #{item[:name].dump}" }.join("\n")
       when "doctor"
         @manager.config.secrets.each do |item|
-          present = @manager.exists?(item[:name], **item.slice(:region))
+          present = @manager.exists?(item[:name], region: item.fetch(:region, @manager.config.region))
           raise SecretNotFoundError unless present || item[:optional]
         end
         "Required secrets available"
@@ -60,11 +60,11 @@ module AwsSecretsManager
     def call(command)
       @manager.config.secrets.map do |item|
         name = item.fetch(:name)
-        options = item.slice(:region)
+        region = item.fetch(:region, @manager.config.region)
         if command == "describe"
-          { name: name, rotation: @manager.rotation_status(name, **options) }
+          { name: name, rotation: @manager.rotation_status(name, region: region) }
         else
-          { name: name, versions: @manager.versions(name, **options).map { |v| v.slice(:version_id, :version_stages, :created_date) } }
+          { name: name, versions: @manager.versions(name, region: region).map { |version| version.slice(:version_id, :version_stages, :created_date) } }
         end
       end
     end
@@ -100,6 +100,7 @@ module AwsSecretsManager
 
     def schema
       string = { type: "string", minLength: 1 }
+      # @type var properties: Hash[Symbol | String, untyped]
       properties = %w[name as region version_id version_stage].to_h { |key| [key, string] }
       properties.merge!(type: { enum: %w[plaintext key_value binary] }, cache_ttl: { type: "number", minimum: 0 },
         prefix: { type: "string" }, only: { type: "array", items: string }, optional: { type: "boolean" },

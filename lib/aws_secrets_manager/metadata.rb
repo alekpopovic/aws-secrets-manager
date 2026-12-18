@@ -3,6 +3,7 @@
 module AwsSecretsManager
   # Reads selected JSON fields or AWS metadata.
   module Metadata
+    # @type instance: AwsSecretsManager::Manager
     include Casting
     # Sentinel marking the absence of a fallback.
     UNSET = Object.new.freeze
@@ -52,6 +53,7 @@ module AwsSecretsManager
       Validator.call([{ name: name, type: :plaintext, region: region }.compact])
       sdk = connection(region, settings)
       options = { secret_id: settings.identifier(name), include_deprecated: true }
+      # @type var result: Array[Hash[Symbol, untyped]]
       result = []
       loop do
         page = sdk.list_secret_version_ids(**options)
@@ -74,7 +76,7 @@ module AwsSecretsManager
 
     # Compare the current version with a caller-supplied checkpoint.
     def changed?(name, version_id:, **options)
-      stages = describe(name, **options).fetch(:version_ids_to_stages, {})
+      stages = describe(name, **options).fetch(:version_ids_to_stages, Hash.new)
       current = stages.find { |_, labels| labels.include?("AWSCURRENT") }
       raise SecretNotFoundError, "No current version" unless current
 
