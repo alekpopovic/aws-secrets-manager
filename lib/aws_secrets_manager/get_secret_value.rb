@@ -26,8 +26,8 @@ module AwsSecretsManager
 
     # Check all configured definitions without contacting AWS.
     def validate!
-      config.validate!
-      Validator.call(config.secrets)
+      settings = snapshot
+      validate_exports!(Validator.call(settings.secrets), settings)
       true
     end
 

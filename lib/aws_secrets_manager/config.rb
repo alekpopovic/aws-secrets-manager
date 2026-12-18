@@ -11,7 +11,7 @@ module AwsSecretsManager
       include Redacted
 
       # Supported manager keyword options.
-      OPTIONS = %i[secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -44,6 +44,7 @@ module AwsSecretsManager
         @client_options = {}.freeze
         @secrets = [].freeze
         @overwrite = false
+        @strict = @require_prefix = @require_allowlist = false
         @batch = false
         @cache_ttl = 0
         @stale_if_error = 0
@@ -99,6 +100,9 @@ module AwsSecretsManager
       end
 
       def validate!
+        unless [strict, require_prefix, require_allowlist].all? { |flag| [true, false].include?(flag) }
+          raise ConfigurationError, "Invalid ENV policy"
+        end
         raise ConfigurationError, "Invalid secret prefix" unless secret_prefix.is_a?(String)
         raise ConfigurationError, "Invalid stale window" unless Validator.duration?(stale_if_error)
         raise ConfigurationError, "Invalid cache wait timeout" unless Validator.duration?(cache_wait_timeout)

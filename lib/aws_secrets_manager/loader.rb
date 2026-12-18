@@ -5,8 +5,20 @@ module AwsSecretsManager
   module Loader
     private
 
+    def validate_exports!(definitions, settings)
+      definitions.each do |item|
+        if (settings.strict || settings.require_prefix) && item.fetch(:prefix, settings.prefix).strip.empty?
+          raise ValidationError, "An ENV prefix is required"
+        end
+        if (settings.strict || settings.require_allowlist) && item[:type] == "key_value" && item.fetch(:only, []).empty?
+          raise ValidationError, "An explicit field allowlist is required"
+        end
+      end
+    end
+
     # Only remove fields previously exported by the same configured projection.
     def apply(definitions, settings, overwrite:, configured: false)
+      validate_exports!(definitions, settings)
       scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), settings.identifier(item[:name])] })
       projections = definitions.map do |item|
         settings.immutable({ region: settings.region, prefix: settings.prefix }.merge(item).merge(name: settings.identifier(item[:name]))
