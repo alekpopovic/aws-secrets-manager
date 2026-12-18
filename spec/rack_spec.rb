@@ -6,6 +6,19 @@ require "tempfile"
 RSpec.describe(AwsSecretsManager, "Rack startup") do
   include_context "stubbed AWS"
 
+  it "serves local status only on its configured Rack path" do
+    request = Rack::MockRequest.new(AwsSecretsManager::Readiness.new(->(_) { [404, {}, []] }))
+    expect(request.get("/other").status).to(eq(404))
+    expect(request.get("/ready").status).to(eq(503))
+    described_class.config.secret("db")
+    client.stub_responses(:get_secret_value, secret_string: "private")
+    described_class.load!
+    response = request.get("/ready")
+    expect(response.status).to(eq(200))
+    expect(response.body).not_to(include("private"))
+    expect(client.api_requests.size).to(eq(1))
+  end
+
   it "loads environment-specific definitions before the first request" do
     Tempfile.create do |file|
       file.write(<<~YAML)
