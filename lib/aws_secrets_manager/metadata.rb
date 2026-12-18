@@ -4,6 +4,8 @@ module AwsSecretsManager
   # Reads selected JSON fields or AWS metadata.
   module Metadata
     include Casting
+    # Sentinel marking the absence of a fallback.
+    UNSET = Object.new.freeze
 
     # Read a JSON field and preserve its JSON type.
     def fetch_key(name, key, cast: nil, **options)
@@ -11,11 +13,11 @@ module AwsSecretsManager
     end
 
     # Follow string keys and integer array indices into a JSON secret.
-    def dig(name, *path, cast: nil, **options)
+    def dig(name, *path, cast: nil, default: UNSET, **options)
       raise ValidationError, "Expected a field path" if path.empty?
 
       object = fetch(name, **options, type: :key_value)
-      return if object.nil?
+      return default.equal?(UNSET) ? nil : default if object.nil?
 
       value = path.reduce(object) do |current, key|
         case current
@@ -26,6 +28,8 @@ module AwsSecretsManager
       end
       convert(value, cast)
     rescue IndexError
+      return default unless default.equal?(UNSET)
+
       raise SecretNotFoundError, "Missing JSON field", cause: nil
     rescue TypeError
       raise ValidationError, "Expected an integer array index", cause: nil

@@ -50,3 +50,14 @@ RSpec.describe(AwsSecretsManager, "paths") do
     expect { described_class.dig("db") }.to(raise_error(AwsSecretsManager::ValidationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "field defaults") do
+  include_context "stubbed AWS"
+
+  it "uses defaults for missing fields and optional secrets only" do
+    client.stub_responses(:get_secret_value, { secret_string: '{"enabled":false}' }, "ResourceNotFoundException", "AccessDeniedException")
+    expect(described_class.fetch_key("db", "missing", default: 123)).to(eq(123))
+    expect(described_class.fetch_key("db", "missing", optional: true, default: false)).to(be(false))
+    expect { described_class.fetch_key("db", "missing", default: nil) }.to(raise_error(AwsSecretsManager::AccessDeniedError))
+  end
+end
