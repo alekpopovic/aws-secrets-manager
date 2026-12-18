@@ -21,3 +21,10 @@ RSpec.describe(AwsSecretsManager, ".client") do
     expect(described_class.client).to(equal(custom))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "repeated configuration") do
+  it "registers identical definitions only once" do
+    2.times { described_class.configure { |config| config.secret("same") } }
+    expect(described_class.config.secrets.size).to(eq(1))
+  end
+end

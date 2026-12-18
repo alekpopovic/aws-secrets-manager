@@ -45,6 +45,8 @@ module AwsSecretsManager
       def secret(name, type: :plaintext, **options)
         LOCK.synchronize do
           entry = immutable(options.merge(name: name, type: type))
+          return if @secrets.include?(entry)
+
           @secrets = (@secrets + [entry]).freeze
           @revision = Object.new
         end
@@ -95,6 +97,7 @@ module AwsSecretsManager
       LOCK.synchronize do
         candidate = config.dup
         yield candidate
+        return if candidate.revision.equal?(config.revision)
         @config = candidate
         @load_token = nil
         @owned = {}
