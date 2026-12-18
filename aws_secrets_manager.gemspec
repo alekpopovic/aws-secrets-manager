@@ -12,7 +12,7 @@ Gem::Specification.new do |spec|
   spec.description = "Fetch plaintext, binary and JSON secrets or load selected values into ENV."
   spec.homepage = "https://github.com/alekpopovic/aws-secrets-manager"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.0.0"
+  spec.required_ruby_version = ">= 3.3"
 
   spec.metadata["source_code_uri"] = "https://github.com/alekpopovic/aws-secrets-manager"
   spec.metadata["changelog_uri"] = "https://github.com/alekpopovic/aws-secrets-manager/blob/main/CHANGELOG.md"
