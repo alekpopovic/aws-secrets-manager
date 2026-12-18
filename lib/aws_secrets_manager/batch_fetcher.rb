@@ -6,40 +6,49 @@ module AwsSecretsManager
     private
 
     def read_uncached(definitions, settings)
-      return read_singles(definitions, settings) unless settings.batch
-
-      groups = definitions.each_index.group_by { |index| definitions[index][:region] }
+      tasks = settings.batch ? grouped_tasks(definitions) : definitions.each_index.map { |index| [index] }
       results = Array.new(definitions.size)
-      groups.each do |region, indices|
-        batchable, single = indices.partition do |index|
-          !definitions[index][:version_id] && !definitions[index][:version_stage]
+      run_tasks(tasks, settings.concurrency) do |indices|
+        items = definitions.values_at(*indices)
+        if indices.one?
+          results[indices.first] = read_secret(items.first, settings)
+        else
+          values = Fetcher.new(connection(items.first[:region], settings)).batch(items)
+          indices.zip(values).each { |index, value| results[index] = value }
         end
-        batchable.each_slice(20) do |slice|
-          items = definitions.values_at(*slice)
-          if slice.size > 1 && items.uniq { |item| item[:name] }.size == items.size
-            values = Fetcher.new(connection(region, settings)).batch(items)
-            slice.zip(values).each { |index, value| results[index] = value }
-          else
-            single.concat(slice)
-          end
-        end
-        single.each { |index| results[index] = read_secret(definitions[index], settings) }
       end
       results
     end
 
-    def read_singles(definitions, settings)
-      return definitions.map { |item| read_secret(item, settings) } if settings.concurrency == 1 || definitions.one?
+    def grouped_tasks(definitions)
+      tasks = []
+      definitions.each_index.group_by { |index| definitions[index][:region] }.each_value do |indices|
+        batchable, single = indices.partition do |index|
+          !definitions[index][:version_id] && !definitions[index][:version_stage]
+        end
+        batchable.each_slice(20) do |slice|
+          if slice.uniq { |index| definitions[index][:name] }.size == slice.size
+            tasks << slice
+          else
+            single.concat(slice)
+          end
+        end
+        single.each { |index| tasks << [index] }
+      end
+      tasks
+    end
 
-      results = Array.new(definitions.size)
+    def run_tasks(tasks, limit, &operation)
+      return tasks.each(&operation) if limit == 1 || tasks.one?
+
       work = Queue.new
-      definitions.each_index { |index| work << index }
+      tasks.each { |task| work << task }
       work.close
       errors = Queue.new
-      workers = Array.new([settings.concurrency, definitions.size].min) do
+      workers = Array.new([limit, tasks.size].min) do
         Thread.new do
-          while (index = work.pop)
-            results[index] = read_secret(definitions[index], settings)
+          while (task = work.pop)
+            operation.call(task)
           end
         rescue StandardError => error
           errors << error
@@ -48,8 +57,6 @@ module AwsSecretsManager
       end
       workers.each(&:join)
       raise errors.pop unless errors.empty?
-
-      results
     end
 
     def connection(region, settings)

@@ -42,7 +42,7 @@ end
 RSpec.describe(AwsSecretsManager::Manager, "regional batches") do
   it "groups by region in batches of 20 and preserves order" do
     regions = %w[eu-west-1 eu-west-2]
-    manager = described_class.new(batch: true, client_options: { stub_responses: true })
+    manager = described_class.new(batch: true, concurrency: 2, client_options: { stub_responses: true })
     regions.each do |region|
       manager.client(region).stub_responses(:batch_get_secret_value, lambda do |ctx|
         { secret_values: ctx.params[:secret_id_list].reverse.map { |name| { name: name, secret_string: region } } }
