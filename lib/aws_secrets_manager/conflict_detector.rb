@@ -6,6 +6,7 @@ module AwsSecretsManager
     # Preview key names using the same decisions as write, without exposing any values.
     def plan(overwrite:, on_conflict: :raise, owned: {}, missing: :keep, scope: [])
       LOCK.synchronize do
+        # @type var decisions: Hash[Symbol, Array[String]]
         decisions = { create: [], update: [], skip: [], conflicts: [], remove: [] }
         @values.each do |key, value|
           action = classify(key, value, overwrite, on_conflict, owned)
@@ -41,7 +42,9 @@ module AwsSecretsManager
 
         raise EnvConflictError, "Environment key already defined"
       end
-      pending = @values.slice(*(actions[:create] + actions[:update]))
+      # @type var pending: Hash[String, String?]
+      pending = {}
+      (actions[:create] + actions[:update]).each { |key| pending[key] = @values.fetch(key) }
       actions[:remove].each { |key| pending[key] = nil }
       pending
     end

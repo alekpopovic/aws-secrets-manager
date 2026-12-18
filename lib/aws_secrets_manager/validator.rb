@@ -27,7 +27,9 @@ module AwsSecretsManager
         secret.slice("optional", "flatten").each_value { |value| invalid! unless [true, false].include?(value) }
         invalid! unless secret.fetch("prefix", "").is_a?(String)
         only = secret.fetch("only", [])
-        mapping = secret.fetch("mapping", {})
+        # @type var empty_mapping: Hash[String, String]
+        empty_mapping = {}
+        mapping = secret.fetch("mapping", empty_mapping)
         invalid! unless only.is_a?(Array) && only.all? { |key| string?(key) }
         invalid! unless mapping.is_a?(Hash) && mapping.all? { |key, value| string?(key) && string?(value) }
         if secret["type"] == "key_value"

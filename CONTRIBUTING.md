@@ -19,7 +19,7 @@ Run the full coverage gate with `COVERAGE_GATE=1 bundle exec rake`. Use `bundle 
 For optional tooling, export QUALITY_TOOLS=1 and run bundle install. CI checks API usage examples with Steep and validates the shipped RBS declarations. Run these from the repository root.
 
 ```sh
-bundle exec rbs -I sig validate
+bundle exec rbs -r monitor -I sig validate
 bundle exec steep check -j 2
 bundle exec yard doc --fail-on-warning
 bundle exec reek --smell UncommunicativeVariableName lib
