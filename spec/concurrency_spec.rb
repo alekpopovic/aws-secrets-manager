@@ -29,3 +29,14 @@ RSpec.describe(AwsSecretsManager, "concurrent calls") do
     task&.join
   end
 end
+
+RSpec.describe(AwsSecretsManager, "configuration snapshots") do
+  it "copies nested definitions and rolls back failed configuration" do
+    names = ["host"]
+    described_class.config.secret("demo", type: :key_value, only: names)
+    names.clear
+    expect(described_class.config.secrets.first[:only]).to(eq(["host"]))
+    expect { described_class.configure { |c| c.region = "changed"; raise "stop" } }.to(raise_error("stop"))
+    expect(described_class.config.region).to(be_nil)
+  end
+end

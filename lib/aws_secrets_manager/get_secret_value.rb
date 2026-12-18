@@ -7,12 +7,13 @@ module AwsSecretsManager
       read_many([definition]).first&.last
     end
 
-    def fetch_all(secrets = config.secrets)
-      definitions = Validator.call(secrets)
+    def fetch_all(secrets = nil)
+      settings = snapshot
+      definitions = Validator.call(secrets || settings.secrets)
       names = definitions.map { |secret| secret[:name] }
       raise ValidationError, "Duplicate names in fetch_all" unless names.uniq == names
 
-      names.zip(read_many(definitions).map { |result| result&.last }).to_h
+      names.zip(read_many(definitions, settings).map { |result| result&.last }).to_h
     end
 
     def validate!
@@ -22,9 +23,9 @@ module AwsSecretsManager
     end
 
     def load!(name = nil, type: :plaintext, **options)
-      config.validate!
-      definitions = name ? [options.merge(name: name, type: type)] : config.secrets
-      apply(Validator.call(definitions), overwrite: config.overwrite)
+      settings = snapshot
+      definitions = name ? [options.merge(name: name, type: type)] : settings.secrets
+      apply(Validator.call(definitions), settings, overwrite: settings.overwrite)
     end
 
     def reload!
@@ -36,61 +37,85 @@ module AwsSecretsManager
       raise ValidationError, "Expected a hash" unless input.is_a?(Hash)
 
       definitions = Validator.call(input[:secrets] || input["secrets"])
-      apply(definitions, overwrite: true)
+      apply(definitions, snapshot, overwrite: true)
       definitions
     end
 
     private
 
-    def apply(definitions, overwrite:)
-      token = LOCK.synchronize { @load_token = Object.new }
+    def snapshot
+      LOCK.synchronize do
+        config.validate!
+        config.dup.freeze
+      end
+    end
+
+    def check_revision!(settings)
+      raise StaleLoadError, "Configuration changed" unless settings.revision.equal?(config.revision)
+    end
+
+    def apply(definitions, settings, overwrite:)
+      token = LOCK.synchronize do
+        check_revision!(settings)
+        @load_token = Object.new
+      end
       writer = EnvWriter.new
-      definitions.zip(read_many(definitions)).each do |secret, result|
-        writer.add(*result, { prefix: config.prefix, region: config.region }.merge(secret)) if result
+      definitions.zip(read_many(definitions, settings)).each do |secret, result|
+        writer.add(*result, { prefix: settings.prefix, region: settings.region }.merge(secret)) if result
       end
       LOCK.synchronize do
+        check_revision!(settings)
         raise StaleLoadError, "Load superseded" unless token.equal?(@load_token)
 
         @owned ||= {}
-        changes = writer.write(overwrite: overwrite, on_conflict: config.on_conflict, owned: @owned)
+        changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned)
         changes.each { |key, value| @owned[key] = [writer.sources.fetch(key), value] }
         changes.keys
       end
     end
 
-    def read_many(definitions)
-      config.validate!
-      cache = LOCK.synchronize { @cache ||= Cache.new }
-      key = [config.client, config.client_options, config.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
-      cache.lookup(key, config.cache_ttl) do
+    def read_many(definitions, settings = snapshot)
+      cache = LOCK.synchronize do
+        check_revision!(settings)
+        @cache ||= Cache.new
+      end
+      key = [settings.client, settings.client_options, settings.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
+      cache.lookup(key, settings.cache_ttl) do
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin
-          read_uncached(definitions)
+          read_uncached(definitions, settings)
         ensure
           elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-          config.instrumenter&.call(:fetch, count: definitions.size, duration: elapsed, success: $!.nil?)
+          settings.instrumenter&.call(:fetch, count: definitions.size, duration: elapsed, success: $!.nil?)
         end
       end
     end
 
-    def read_uncached(definitions)
-      return definitions.map { |secret| read_secret(secret) } unless config.batch
+    def read_uncached(definitions, settings)
+      return definitions.map { |secret| read_secret(secret, settings) } unless settings.batch
 
       definitions.each_slice(20).flat_map do |group|
-        region = group.first.fetch(:region, config.region)
+        region = group.first.fetch(:region, settings.region)
         eligible = group.all? do |item|
-          !item[:version_id] && !item[:version_stage] && item.fetch(:region, config.region) == region
+          !item[:version_id] && !item[:version_stage] && item.fetch(:region, settings.region) == region
         end
         if eligible && group.size > 1 && group.uniq { |item| item[:name] }.size == group.size
-          Fetcher.new(client(region)).batch(group)
+          Fetcher.new(connection(region, settings)).batch(group)
         else
-          group.map { |item| read_secret(item) }
+          group.map { |item| read_secret(item, settings) }
         end
       end
     end
 
-    def read_secret(secret)
-      Fetcher.new(client(secret.fetch(:region, config.region))).fetch(secret)
+    def connection(region, settings)
+      LOCK.synchronize do
+        check_revision!(settings)
+        client(region)
+      end
+    end
+
+    def read_secret(secret, settings)
+      Fetcher.new(connection(secret.fetch(:region, settings.region), settings)).fetch(secret)
     end
   end
 end

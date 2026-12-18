@@ -29,7 +29,10 @@ RSpec.describe(AwsSecretsManager, "batch reads") do
   end
 
   it "falls back to single requests for versioned reads" do
-    described_class.config.secrets.first[:version_stage] = "AWSCURRENT"
+    described_class.reset!
+    described_class.config.batch = true
+    described_class.config.secret("one", version_stage: "AWSCURRENT")
+    described_class.config.secret("two")
     client.stub_responses(:get_secret_value, secret_string: "ok")
     expect(described_class.fetch_all.values).to(eq(["ok", "ok"]))
     expect(client.api_requests.size).to(eq(2))

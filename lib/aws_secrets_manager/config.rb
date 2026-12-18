@@ -6,16 +6,35 @@ module AwsSecretsManager
     KEY_VALUE = "key_value"
 
     class Configuration
-      attr_accessor :region, :client, :client_options
-      attr_accessor :cache_ttl, :instrumenter
-      attr_accessor :batch, :overwrite, :on_conflict, :prefix
-      attr_reader :secrets
+      OPTIONS = %i[region client client_options cache_ttl instrumenter batch overwrite on_conflict prefix].freeze
+      attr_reader :secrets, :revision
+
+      OPTIONS.each do |field|
+        attr_reader field
+        define_method("#{field}=") do |value|
+          LOCK.synchronize do
+            instance_variable_set("@#{field}", immutable(value))
+            @revision = Object.new
+          end
+        end
+      end
+
+      def immutable(value)
+        case value
+        when Hash then value.transform_values { |entry| immutable(entry) }.freeze
+        when Array then value.map { |entry| immutable(entry) }.freeze
+        when String then value.dup.freeze
+        else value
+        end
+      end
+
       alias_method :aws_region, :region
       alias_method :aws_region=, :region=
 
       def initialize
-        @client_options = {}
-        @secrets = []
+        @revision = Object.new
+        @client_options = {}.freeze
+        @secrets = [].freeze
         @overwrite = false
         @batch = false
         @cache_ttl = 0
@@ -24,7 +43,11 @@ module AwsSecretsManager
       end
 
       def secret(name, type: :plaintext, **options)
-        @secrets << options.merge(name: name, type: type)
+        LOCK.synchronize do
+          entry = immutable(options.merge(name: name, type: type))
+          @secrets = (@secrets + [entry]).freeze
+          @revision = Object.new
+        end
       end
 
       def load_yaml(path, environment: nil)
@@ -42,9 +65,11 @@ module AwsSecretsManager
         unless (selected_region.nil? || Validator.string?(selected_region)) && selected_prefix.is_a?(String)
           raise ConfigurationError, "Invalid YAML options"
         end
-        @region = selected_region
-        @prefix = selected_prefix
-        @secrets = definitions
+        LOCK.synchronize do
+          self.region = selected_region
+          self.prefix = selected_prefix
+          @secrets = immutable(definitions)
+        end
       rescue Psych::Exception, KeyError, SystemCallError
         raise ConfigurationError, "Cannot load YAML configuration", cause: nil
       end
@@ -63,12 +88,14 @@ module AwsSecretsManager
     end
 
     def config
-      @config ||= Configuration.new
+      LOCK.synchronize { @config ||= Configuration.new }
     end
 
     def configure
       LOCK.synchronize do
-        yield config
+        candidate = config.dup
+        yield candidate
+        @config = candidate
         @load_token = nil
         @owned = {}
         @cache = Cache.new
