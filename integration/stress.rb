@@ -7,7 +7,8 @@ require "weakref"
 manager = AwsSecretsManager::Manager.new(region: "eu-west-1", cache_ttl: 60,
   cache_size: 8, client_options: { stub_responses: true })
 manager.client.stub_responses(:get_secret_value, ->(ctx) { { secret_string: ctx.params[:secret_id] } })
-Timeout.timeout(60) do
+soak_seconds = Float(ENV.fetch("ASM_SOAK_SECONDS", "1"))
+Timeout.timeout(60 + soak_seconds) do
   Array.new(32) do
     Thread.new do
       100.times { raise "Cache mismatch" unless manager.fetch("shared") == "shared" }
@@ -22,7 +23,7 @@ Timeout.timeout(60) do
   failures = Queue.new
   manager.start_refresh!(interval: 0.005, on_error: ->(error) { failures << error })
   begin
-    sleep(Float(ENV.fetch("ASM_SOAK_SECONDS", "1")))
+    sleep(soak_seconds)
     raise "Refresh failed" unless failures.empty? && manager.last_refresh_at && manager.refresh_running?
   ensure
     manager.stop_refresh!
