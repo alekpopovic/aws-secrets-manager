@@ -13,7 +13,8 @@ RSpec.describe(AwsSecretsManager, "cache") do
     described_class.fetch("db", type: :key_value)["nested"].first.clear
     expect(described_class.fetch("db", type: :key_value)["nested"]).to(eq(["secret"]))
     expect(client.api_requests.size).to(eq(1))
-    expect(events).to(match([[:fetch, { count: 1, duration: kind_of(Float), success: true }]]))
+    expect(events.map(&:first)).to(eq([:cache_miss, :fetch, :cache_hit]))
+    expect(events.select { |event, _| event == :fetch }).to(match([[:fetch, { count: 1, duration: kind_of(Float), success: true }]]))
   end
 
   it "expires entries and bypasses cache on reload" do

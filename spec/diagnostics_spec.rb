@@ -30,3 +30,22 @@ RSpec.describe(AwsSecretsManager, "health") do
     expect(client.api_requests.size).to(eq(1))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "operation events") do
+  include_context "stubbed AWS"
+
+  it "emits batch, load, reload, conflict and eviction without credentials" do
+    events = []
+    cfg = described_class.config
+    cfg.batch = true
+    cfg.cache_ttl = 60
+    cfg.cache_size = 1
+    cfg.instrumenter = ->(event, **data) { events << [event, data] }
+    %w[first second].each { |name| cfg.secret(name) }
+    client.stub_responses(:batch_get_secret_value, secret_values: %w[first second].map { |name| { name: name, secret_string: "private" } })
+    ENV["FIRST"] = "other"
+    expect { described_class.reload! }.to(raise_error(AwsSecretsManager::EnvConflictError))
+    expect(events.map(&:first)).to(include(:batch_fetch, :cache_eviction, :load, :conflict, :reload))
+    expect(events.inspect).not_to(include("private", "first"))
+  end
+end

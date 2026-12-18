@@ -57,6 +57,9 @@ module AwsSecretsManager
         @loaded = [settings.revision, loaded] if configured
         changes.keys
       end
+    rescue EnvConflictError
+      Instrumentation.emit(settings, :conflict, success: false)
+      raise
     ensure
       @lock.synchronize { @loads&.delete_if { |_, current| current == token } }
     end

@@ -13,7 +13,9 @@ module AwsSecretsManager
         if indices.one?
           results[indices.first] = read_secret(items.first, settings)
         else
-          values = Fetcher.new(connection(items.first[:region], settings), settings).batch(items)
+          values = measure(settings, :batch_fetch, items.size) do
+            Fetcher.new(connection(items.first[:region], settings), settings).batch(items)
+          end
           indices.zip(values).each { |index, value| results[index] = value }
         end
       end

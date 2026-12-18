@@ -27,6 +27,7 @@ module AwsSecretsManager
           rescue StandardError => error
             @error = error.class
             delay = [delay * 2, interval * 16].min
+            Instrumentation.emit(manager.config, :refresh_error, success: false)
             notify(on_error)
           end
         end

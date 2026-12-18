@@ -37,7 +37,9 @@ module AwsSecretsManager
 
       settings = snapshot
       definitions = name.nil? ? settings.secrets : [{ type: :plaintext }.merge(options).merge(name: name)]
-      apply(Validator.call(definitions), settings, overwrite: settings.overwrite, configured: name.nil?)
+      measure(settings, :load, definitions.size) do
+        apply(Validator.call(definitions), settings, overwrite: settings.overwrite, configured: name.nil?)
+      end
     end
 
     # Discard cached reads.
@@ -83,8 +85,10 @@ module AwsSecretsManager
 
     # Discard cached results and reload configured definitions.
     def reload!
-      clear_cache!
-      load!
+      measure(config, :reload, config.secrets.size) do
+        clear_cache!
+        load!
+      end
     end
 
     # Legacy loader that allows overwrites except protected names.
@@ -123,16 +127,7 @@ module AwsSecretsManager
           .merge(name: settings.identifier(item[:name]), region: item.fetch(:region, settings.region), revision: settings.revision))
       end
       cache.lookup(keys, settings) do |missing|
-        start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        begin
-          success = false
-          values = read_uncached(missing, settings)
-          success = true
-          values
-        ensure
-          elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
-          report_event(settings, count: missing.size, duration: elapsed, success: success)
-        end
+        measure(settings, :fetch, missing.size) { read_uncached(missing, settings) }
       end
     end
   end

@@ -57,6 +57,9 @@ module AwsSecretsManager
         @hits += keys.size - missing.size
         @misses += missing.size
       end
+      hits = keys.size - missing.size
+      Instrumentation.emit(settings, :cache_hit, count: hits) if hits.positive?
+      Instrumentation.emit(settings, :cache_miss, count: missing.size) unless missing.empty?
       unless missing.empty?
         begin
           results = yield(missing)
@@ -72,6 +75,7 @@ module AwsSecretsManager
           @lock.synchronize { missing.each { |key| @entries.delete(key) if @busy[key]&.last == token } }
           raise
         end
+        evicted = 0
         fetched_at = now
         @lock.synchronize do
           missing.zip(results).each do |key, value|
@@ -83,8 +87,10 @@ module AwsSecretsManager
           while @entries.size > settings.cache_size
             @entries.shift
             @evictions += 1
+            evicted += 1
           end
         end
+        Instrumentation.emit(settings, :cache_eviction, count: evicted) if evicted.positive?
       end
       keys.map { |key| copy(found.fetch(key).last) }
     ensure
