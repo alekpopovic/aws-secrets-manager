@@ -7,7 +7,7 @@ module AwsSecretsManager
 
     class Configuration
       attr_accessor :region, :client, :client_options
-      attr_accessor :overwrite, :on_conflict, :prefix
+      attr_accessor :batch, :overwrite, :on_conflict, :prefix
       attr_reader :secrets
       alias_method :aws_region, :region
       alias_method :aws_region=, :region=
@@ -16,6 +16,7 @@ module AwsSecretsManager
         @client_options = {}
         @secrets = []
         @overwrite = false
+        @batch = false
         @on_conflict = :raise
         @prefix = ""
       end

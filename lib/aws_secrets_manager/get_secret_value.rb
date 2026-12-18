@@ -8,9 +8,11 @@ module AwsSecretsManager
     end
 
     def fetch_all(secrets = config.secrets)
-      Validator.call(secrets).to_h do |secret|
-        [secret[:name], read_secret(secret)&.last]
-      end
+      definitions = Validator.call(secrets)
+      names = definitions.map { |secret| secret[:name] }
+      raise ValidationError, "Duplicate names in fetch_all" unless names.uniq == names
+
+      names.zip(read_many(definitions).map { |result| result&.last }).to_h
     end
 
     def validate!
@@ -41,8 +43,7 @@ module AwsSecretsManager
 
     def apply(definitions, overwrite:)
       writer = EnvWriter.new
-      definitions.each do |secret|
-        result = read_secret(secret)
+      definitions.zip(read_many(definitions)).each do |secret, result|
         writer.add(*result, { prefix: config.prefix }.merge(secret)) if result
       end
       LOCK.synchronize do
@@ -50,6 +51,22 @@ module AwsSecretsManager
         changes = writer.write(overwrite: overwrite, on_conflict: config.on_conflict, owned: @owned)
         @owned.merge!(changes)
         changes.keys
+      end
+    end
+
+    def read_many(definitions)
+      return definitions.map { |secret| read_secret(secret) } unless config.batch
+
+      definitions.each_slice(20).flat_map do |group|
+        region = group.first.fetch(:region, config.region)
+        eligible = group.all? do |item|
+          !item[:version_id] && !item[:version_stage] && item.fetch(:region, config.region) == region
+        end
+        if eligible && group.size > 1 && group.uniq { |item| item[:name] }.size == group.size
+          Fetcher.new(client(region)).batch(group)
+        else
+          group.map { |item| read_secret(item) }
+        end
       end
     end
 

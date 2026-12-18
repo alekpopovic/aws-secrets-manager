@@ -25,6 +25,29 @@ module AwsSecretsManager
       raise FetchError, "AWS network request failed", cause: nil
     end
 
+    def batch(secrets)
+      result = @client.batch_get_secret_value(secret_id_list: secrets.map { |item| item[:name] })
+      entries = result.secret_values || []
+      failures = result.errors || []
+      secrets.map do |secret|
+        id = secret[:name]
+        error = failures.find { |failure| failure.secret_id == id }
+        if error
+          next if secret[:optional] && error.error_code == "ResourceNotFoundException"
+
+          raise ERRORS.fetch(error.error_code, FetchError), "AWS batch item failed"
+        end
+        entry = entries.find { |item| item.name == id || item.arn == id }
+        raise FetchError, "Incomplete AWS batch response" unless entry
+
+        [entry.name || id, parse(entry, secret[:type])]
+      end
+    rescue Aws::SecretsManager::Errors::ServiceError => e
+      raise ERRORS.fetch(e.code, FetchError), "AWS batch request failed", cause: nil
+    rescue Seahorse::Client::NetworkingError
+      raise FetchError, "AWS network request failed", cause: nil
+    end
+
     private
 
     def parse(response, type)
