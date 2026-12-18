@@ -36,11 +36,23 @@ jobs:
           ruby integration/package.rb ./*.gem
           gem install ./*.gem --no-document
           ruby -raws_secrets_manager -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
-          sha256sum *.gem
+          sha256sum *.gem | tee SHA256SUMS
+          mkdir -p "$RUNNER_TEMP/package"
+          gem unpack ./*.gem --target "$RUNNER_TEMP/package"
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ runner.temp }}/package
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-gem
-          path: "*.gem"
+          path: |
+            *.gem
+            SHA256SUMS
+            sbom.spdx.json
           if-no-files-found: error
       - uses: rubygems/configure-rubygems-credentials@44354d1a44d128dcb972f40e303d154df1d01577
         id: trusted
