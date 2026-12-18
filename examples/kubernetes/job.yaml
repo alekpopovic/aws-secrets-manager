@@ -1,0 +1,17 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: check-secret-import
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: secrets-reader
+      containers:
+        - name: app
+          image: example.invalid/asm-cli:2.3.0
+          args: ["exec", "--", "ruby", "-e", "exit ENV.key?('APP_API_TOKEN')"]
+          env:
+            - name: AWS_REGION
+              value: eu-west-1
