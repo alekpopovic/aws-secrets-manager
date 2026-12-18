@@ -8,25 +8,22 @@ module AwsSecretsManager
     attr_reader :last_at, :error
 
     def initialize(manager, interval:, on_error:, jitter: 0.1, &after_reload)
-      unless Validator.duration?(interval) && interval.positive? &&
-          on_error.respond_to?(:call) && Validator.duration?(jitter) && jitter <= 0.5
-        raise ConfigurationError, "Invalid refresh settings"
-      end
+      raise ConfigurationError, "Expected an error handler" unless on_error.respond_to?(:call)
 
+      schedule = RefreshSchedule.new(interval, jitter)
       @mutex = Mutex.new
       @condition = ConditionVariable.new
       @thread = Thread.new do
-        delay = interval
-        while wait(delay * (1 + jitter * rand))
+        while wait(schedule.delay)
           begin
             keys = manager.reload!
             @last_at = Time.now
             @error = nil
-            delay = interval
+            schedule.reset
             after_reload&.call(keys) unless keys.empty?
           rescue StandardError => error
             @error = error.class
-            delay = [delay * 2, interval * 16].min
+            schedule.backoff
             Instrumentation.emit(manager.config, :refresh_error, success: false)
             notify(on_error)
           end

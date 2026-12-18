@@ -76,3 +76,14 @@ RSpec.describe(AwsSecretsManager::Manager, "after fork") do
     manager.stop_refresh!
   end
 end
+
+RSpec.describe(AwsSecretsManager::RefreshSchedule) do
+  it "caps repeated failures and resets after success" do
+    schedule = described_class.new(1, 0)
+    8.times { schedule.backoff }
+    expect(schedule.delay).to(eq(16))
+    schedule.reset
+    expect(schedule.delay).to(eq(1))
+    expect(described_class.new(2, 0.5).delay).to(be_between(2, 3))
+  end
+end
