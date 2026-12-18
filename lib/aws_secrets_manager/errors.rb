@@ -24,6 +24,7 @@ module AwsSecretsManager
 
   # Compatibility namespace for legacy exception handling.
   module Errors
+    # Alias for applications rescuing the original error constant.
     Error = AwsSecretsManager::Error
   end
 end

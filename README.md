@@ -6,10 +6,10 @@ Read plaintext, JSON and binary secrets in Ruby, Rails or Rack. Use `fetch` for 
 
 ## Installation
 
-The examples target the 2.0 prerelease on main. Until it ships, add this line to your Gemfile and commit your application's lockfile.
+Version 2 requires Ruby 3.3 or later. Add the gem to your Gemfile and commit your application’s lockfile.
 
 ```ruby
-gem "aws-secrets-manager", github: "alekpopovic/aws-secrets-manager", branch: "main"
+gem "aws-secrets-manager", "~> 2.0"
 ```
 
 Run `bundle install`. CI exercises Ruby 3.3, 3.4 and 4.0 with Rails 7.2, 8.0 and 8.1 respectively. The only runtime gem dependency is the Secrets Manager SDK.
@@ -31,6 +31,19 @@ previous = AwsSecretsManager.fetch("prod/token", version_stage: "AWSPREVIOUS")
 ```
 
 JSON reads preserve original keys and types. Binary reads return raw bytes. Optional missing secrets return nil. Access errors still raise. Use version_id or version_stage for a specific version and region for a regional override.
+
+### Separate clients and metadata
+
+```ruby
+production = AwsSecretsManager::Manager.new(region: "eu-west-1", cache_ttl: 60)
+host = production.fetch_key("prod/database", "host")
+metadata = production.describe("prod/database")
+available = production.exists?("prod/database")
+production.invalidate!("prod/database")
+production.clear_cache!
+```
+
+Each manager has a separate configuration, SDK client pool, cache and refresher. All managers share the process ENV. Use full ARNs for cross-account reads and configure the target region. Use an independent manager per credential provider. Metadata queries need [DescribeSecret](https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_DescribeSecret.html). Only a missing resource returns false from exists?. Other errors propagate. A missing JSON field raises SecretNotFoundError.
 
 ## Ruby and Rack startup
 
@@ -58,10 +71,15 @@ The JSON fields host, port and userName become DB_HOST, DB_PORT and DB_USER. The
 | config.prefix | Global prefix, overridden by each secret's prefix |
 | config.overwrite | Defaults to false. Set true to replace existing values |
 | config.on_conflict | Defaults to :raise. Use :skip to retain existing values |
-| config.batch | Defaults to false. Groups up to 20 distinct same-region names. Versioned or mixed groups use individual reads |
+| config.batch | Defaults to false. Groups up to 20 distinct same-region names. Regions are grouped separately. Versioned entries use individual reads |
 | config.client | Custom SDK-compatible client for the default region |
 | config.client_options | SDK options including endpoint, timeouts and retries |
-| config.cache_ttl | Seconds to cache each exact read group in process memory. Zero disables caching |
+| config.cache_ttl | Seconds to cache each versioned read in process memory. Zero disables caching |
+| config.cache_size | Maximum cached entries, default 128. Concurrent misses share reads when TTL is enabled |
+| config.concurrency | Worker count for individual reads when batch is disabled, 1 to 32. Defaults to 1 |
+| config.protected_keys | Reserved ENV targets even with overwrite enabled. Defaults include PATH, HOME, RUBYOPT, RUBYLIB, LD_PRELOAD and AWS credential keys |
+| config.on_missing | :keep by default. Use :raise or :remove for missing fields from previously loaded configured secrets |
+| config.instrumentation_error | Optional callable receiving the exception class when telemetry fails |
 | config.instrumenter | Callable receiving an event symbol and count, duration in seconds and success keywords |
 
 Use `flatten: true` to expand nested objects. Select dotted paths such as db.host before mapping. Numbers and booleans become strings. Nulls, arrays, embedded null bytes and ambiguous normalized keys raise. Camel case, hyphens, dots and slashes become uppercase underscore-separated keys. Use explicit aliases for paths and ARNs. A duplicate target in the same load always raises.
@@ -77,6 +95,12 @@ bin/rails generate aws_secrets_manager:install --region=eu-central-1 --secret=pr
 ```
 
 Set AWS_REGION and AWS_SECRET_NAME for the generated JSON initializer. AWS_SECRETS_ENABLED=false disables it during builds. Tests default to disabled. Use true to enable explicitly. Review the initializer and restrict keys with only before deployment. For configuration read before initializers, load secrets earlier in config/application.rb after requiring the gem. Avoid loading twice.
+
+For YAML generation use `bin/rails g aws_secrets_manager:install --yaml --secret=prod/db --prefix=APP_ --cache-ttl=60`. Provide a secret name or edit the generated placeholder before boot.
+
+Rails application configuration accepts `config.aws_secrets_manager.region`, `cache_ttl` and other manager options. The generated initializer uses the Rails enabled setting unless AWS_SECRETS_ENABLED overrides it. By default it runs outside test. Explicit initializer options take precedence over application configuration. Subscribe to `fetch.aws_secrets_manager` for counts, duration and success flags.
+
+Run `bin/rails aws_secrets_manager:validate`, `list` or `doctor` to check configuration, list identifiers or check metadata access. Invoking these tasks boots the application and runs its initializers. Treat identifiers as private.
 
 ## YAML
 
@@ -103,7 +127,7 @@ Omit environment for an unwrapped mapping. The loader replaces configured defini
 
 ## Refreshing rotated secrets
 
-`reload!` bypasses the cache and reloads configured secrets. It can replace keys previously written by the loader while their values remain unchanged. Keys missing from later responses stay in ENV. A one-off load does not register a definition.
+`reload!` bypasses the cache and reloads configured secrets. It can replace keys previously written by the loader while their values remain unchanged. With on_missing set to :remove, only unchanged managed values from the same region and secret can be removed. The default retains missing keys. A one-off load does not register a definition.
 
 ```ruby
 AwsSecretsManager.start_refresh!(interval: 300, on_error: ->(klass) { warn klass.name }) do |keys|
@@ -114,9 +138,18 @@ end
 AwsSecretsManager.stop_refresh!
 ```
 
-Start one worker per process after forking. Stop it before reconfiguration. Hook exceptions terminate the worker. This polls AWS for rotated values. It does not change secrets in AWS or recreate existing connections. Configure at startup. Calling reset! stops the worker, clears configuration, client references and cache, and leaves ENV intact.
+Start one worker per process after forking. Stop it before reconfiguration. Only changed keys trigger callbacks. Hook failures are isolated. Failures increase the delay up to 16 times the interval before jitter. Use jitter: 0 to disable the default 10% jitter. This polls AWS for rotated values. It does not change secrets in AWS or recreate existing connections. Configure at startup. Calling reset! stops the worker, clears configuration, client references and cache, and leaves ENV intact.
+
+Inspect `stats` for cache hits, misses, request counts and worker state. Use `refresh_running?`, `last_refresh_at`, `last_refresh_error` and `restart_refresh!` for lifecycle management. The last error is a class, never the original exception.
+
+For Puma with preloading, call `AwsSecretsManager.after_fork!` inside `on_worker_boot`. This clears inherited SDK clients and cache and resumes a previously running worker. Recreate injected clients in the child. For Sidekiq, start polling inside the server startup hook and call `stop_refresh!` on shutdown.
 
 ## Troubleshooting and migration from 1.x
+
+- Upgrade to Ruby 3.3 or later. Run validate! and check your normalized keys before enabling writes. The generated Rails initializer now expects one JSON secret by default.
+- Configuration collections are immutable. Use config.secret or load_yaml instead of mutating config.secrets. Repeated identical definitions are ignored. Prefer a configure block for related changes.
+- A competing load of the same source or a configuration change can raise StaleLoadError. Retry using the current configuration if needed. Overlapping loads of independent names can complete separately.
+- The protected_keys list also applies to legacy writes. Prefer aliases and prefixes to relaxing these protections.
 
 - Existing get_secret_value(secrets: [...]), aws_region and Config constants remain available. The legacy call retains overwrite behavior. Migrate to config.secret and load! for conflict protection.
 - Both symbol and string hashes work. Empty lists, unknown options, invalid JSON and duplicate normalized names now fail. Review path-based keys and use as or mapping for stable names.

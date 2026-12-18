@@ -11,3 +11,19 @@ The development lockfile is local so each CI matrix entry can resolve its own Ra
 Verify the version, changelog, green CI and registry permissions. Set up [RubyGems trusted publishing](https://guides.rubygems.org/trusted-publishing/) for this repository and gem-push.yml before tagging. A pushed vVERSION tag runs the test workflow, checks the version, builds one gem and publishes it to RubyGems and GitHub Packages. Do not also run rake release.
 
 Follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Additional checks
+
+Run the full coverage gate with `COVERAGE_GATE=1 bundle exec rake`. Use `bundle exec ruby -Ilib integration/rails.rb` for application boot. Run `integration/localstack.rb` the same way with LOCALSTACK_ENDPOINT set to an isolated http://127.0.0.1:PORT instance. The script uses dummy credentials and deletes only secrets created by this test. The benchmark in benchmark/reads.rb compares in-process cache hits with a stub SDK.
+
+For optional tooling, export QUALITY_TOOLS=1 and run bundle install. CI checks API usage examples with Steep and validates the shipped RBS declarations. Run these from the repository root.
+
+```sh
+bundle exec rbs -I sig validate
+bundle exec steep check -j 2
+bundle exec yard doc --fail-on-warning
+bundle exec reek --smell UncommunicativeVariableName lib
+bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::EnvWriter#normalize'
+```
+
+Use the open-source mutation testing mode for contributions to this open-source project. The mutation gate targets key normalization. Run a broader Reek review with bundle exec reek lib. The full report is advisory.
