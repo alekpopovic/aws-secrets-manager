@@ -9,6 +9,10 @@
 
 Milestones describe source changes. Check RubyGems for published versions.
 
+## Release notes
+
+**Deferred OIDC setup.** Keep the existing RubyGems token fallback until Trusted Publisher is configured and a complete trusted release has been verified. This is follow-up work for the gem owner.
+
 ## Release readiness
 
 - Register a RubyGems Trusted Publisher and verify the manual OIDC check.
