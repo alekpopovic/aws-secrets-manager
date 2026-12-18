@@ -15,7 +15,7 @@ module AwsSecretsManager
       raise InvalidSecretFormatError, "Invalid UTF-8" unless value.valid_encoding?
       return value if type == "plaintext"
 
-      object = JSON.parse(value, max_nesting: @settings.max_json_depth)
+      object = StrictJSON.parse(value, max_nesting: @settings.max_json_depth)
       unless object.is_a?(Hash) && !object.empty?
         raise InvalidSecretFormatError, "Expected a non-empty JSON object"
       end

@@ -82,4 +82,9 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     end
     expect(sdk.api_requests).to(be_empty)
   end
+
+  it "rejects duplicate JSON keys before exporting" do
+    sdk.stub_responses(:get_secret_value, secret_string: '{"a":{"x":1,"x":2}}')
+    expect { manager.fetch("db", type: :key_value) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+  end
 end
