@@ -67,9 +67,9 @@ module AwsSecretsManager
     end
 
     # Warm configured reads without exporting their contents.
-    def preload!
+    def preload!(force: false)
       settings = snapshot
-      read_many(Validator.call(settings.secrets), settings).compact.size
+      read_many(Validator.call(settings.secrets), settings, force: force).compact.size
     end
 
     # Bypass all cached versions of one name, then return the requested value.

@@ -49,7 +49,7 @@ module AwsSecretsManager
     end
 
     # Yield missing keys and return independent copies in request order.
-    def lookup(keys, settings)
+    def lookup(keys, settings, force: false)
       wait_time = [settings.cache_wait_timeout, settings.operation_timeout].compact.min
       if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
         return yield(keys) unless settings.coalesce
@@ -74,7 +74,7 @@ module AwsSecretsManager
       found = @lock.synchronize do
         expire
         keys.uniq.each { |key| @entries[key] = @entries.delete(key) if @entries.key?(key) }
-        @entries.slice(*keys).select { |_, entry| entry.expires > now }
+        force ? {} : @entries.slice(*keys).select { |_, entry| entry.expires > now }
       end
       missing = keys.uniq - found.keys
       @lock.synchronize do

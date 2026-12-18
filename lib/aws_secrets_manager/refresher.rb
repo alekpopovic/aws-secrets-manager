@@ -1,28 +1,50 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Track the last successful poll and most recent failure class.
+  class RefreshState
+    attr_reader :last_at, :error
+
+    # Record success without retaining a response.
+    def success
+      @last_at = Time.now
+      @error = nil
+    end
+
+    # Keep only the class of an exception.
+    def failure(error)
+      @error = error.class
+    end
+  end
+
   # Polls for changed values with jitter and bounded exponential backoff.
   class Refresher
     include Redacted
 
-    attr_reader :last_at, :error
+    attr_reader :state
 
-    def initialize(manager, interval:, on_error:, jitter: 0.1, &after_reload)
+    def initialize(manager, interval:, on_error:, jitter: 0.1, cache_only: false, waiter: nil, &after_reload)
       raise ConfigurationError, "Expected an error handler" unless on_error.respond_to?(:call)
 
-      schedule = RefreshSchedule.new(interval, jitter)
+      @state = RefreshState.new
+      @waiter = waiter || ->(condition, mutex, delay) { condition.wait(mutex, delay) }
+      schedule = RefreshSchedule.new(interval, jitter, random: manager.config.random)
       @mutex = Mutex.new
       @condition = ConditionVariable.new
       @thread = Thread.new do
         while wait(schedule.delay)
           begin
-            keys = manager.reload!
-            @last_at = Time.now
-            @error = nil
+            if cache_only
+              manager.preload!(force: true)
+              keys = []
+            else
+              keys = manager.reload!
+            end
+            @state.success
             schedule.reset
             after_reload&.call(keys) unless keys.empty?
           rescue StandardError => error
-            @error = error.class
+            @state.failure(error)
             schedule.backoff
             Instrumentation.emit(manager.config, :refresh_error, success: false)
             notify(on_error)
@@ -47,14 +69,14 @@ module AwsSecretsManager
     private
 
     def notify(handler)
-      handler.call(@error)
+      handler.call(@state.error)
     rescue StandardError
       nil
     end
 
     def wait(interval)
       @mutex.synchronize do
-        @condition.wait(@mutex, interval) unless @stopped
+        @waiter.call(@condition, @mutex, interval) unless @stopped
         !@stopped
       end
     end
@@ -64,7 +86,12 @@ module AwsSecretsManager
   module Refresh
     # Poll configured secrets in the background. The block receives changed key names.
     def start_refresh!(**options, &hook)
-      validate!
+      if options[:cache_only]
+        settings = snapshot
+        Validator.call(settings.secrets)
+      else
+        validate!
+      end
       @refresh_lock.synchronize do
         raise ConfigurationError, "Refresh already running" if refresh_running?
 
@@ -76,7 +103,7 @@ module AwsSecretsManager
 
     # Rebuild process-local resources and resume polling after a fork.
     def after_fork!
-      LOCK.synchronize do
+      @lock.synchronize do
         @workers = nil
         clear_clients
         clear_cache!
@@ -102,12 +129,12 @@ module AwsSecretsManager
 
     # Return the time of the last successful reload.
     def last_refresh_at
-      @refresher&.last_at
+      @refresher&.state&.last_at
     end
 
     # Return the last failure class, or nil.
     def last_refresh_error
-      @refresher&.error
+      @refresher&.state&.error
     end
 
     # Signal shutdown and wait for any active refresh to finish.

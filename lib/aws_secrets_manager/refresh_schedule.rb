@@ -3,11 +3,12 @@
 module AwsSecretsManager
   # Keep retry policy independent of thread and callback lifetimes.
   class RefreshSchedule
-    def initialize(interval, jitter)
+    def initialize(interval, jitter, random: -> { rand })
       unless Validator.duration?(interval) && interval.positive? && Validator.duration?(jitter) && jitter <= 0.5
         raise ConfigurationError, "Invalid refresh settings"
       end
 
+      @random = random
       @interval = interval
       @jitter = jitter
       reset
@@ -15,7 +16,7 @@ module AwsSecretsManager
 
     # Next poll time in seconds, including positive jitter.
     def delay
-      @delay * (1 + @jitter * rand)
+      @delay * (1 + @jitter * @random.call)
     end
 
     # Restore the configured interval after a successful reload.
