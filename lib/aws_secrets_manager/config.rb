@@ -11,7 +11,7 @@ module AwsSecretsManager
       include Redacted
 
       # Supported manager keyword options.
-      OPTIONS = %i[concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
@@ -47,6 +47,7 @@ module AwsSecretsManager
         @batch = false
         @cache_ttl = 0
         @cache_size = 128
+        @cache_wait_timeout = 30
         @concurrency = 1
         @on_conflict = :raise
         @on_missing = :keep
@@ -89,6 +90,7 @@ module AwsSecretsManager
       end
 
       def validate!
+        raise ConfigurationError, "Invalid cache wait timeout" unless Validator.duration?(cache_wait_timeout)
         unless (region.nil? || Validator.region?(region)) && (client.nil? || client.respond_to?(:get_secret_value)) &&
             client_options.is_a?(Hash) && client_options.keys.all?(Symbol) &&
             (!client_options.key?(:region) || Validator.region?(client_options[:region])) &&

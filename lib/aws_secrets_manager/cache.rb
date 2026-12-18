@@ -35,11 +35,15 @@ module AwsSecretsManager
       return yield(keys) if keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
 
       token = Object.new
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.cache_wait_timeout
       @lock.synchronize do
         while keys.any? { |key| @busy.key?(key) }
           raise ConfigurationError, "Recursive cache read" if @busy.values.any? { |thread, _| thread == Thread.current }
 
-          @ready.wait
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          raise FetchError, "Cache wait timed out" unless remaining.positive?
+
+          @ready.wait(remaining)
         end
         keys.each { |key| @busy[key] = [Thread.current, token] }
       end

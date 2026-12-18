@@ -90,3 +90,20 @@ RSpec.describe(AwsSecretsManager, "per-secret TTL") do
     expect { described_class.fetch("db", cache_ttl: -1) }.to(raise_error(AwsSecretsManager::ValidationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Cache, "wait deadlines") do
+  it "bounds waiting without cancelling the original request" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.cache_ttl = 30
+    settings.cache_wait_timeout = 0.01
+    key = [{ name: "demo" }]
+    subject.lookup(key, settings) do
+      waiter = Thread.new do
+        expect { subject.lookup(key, settings) }.to(raise_error(AwsSecretsManager::FetchError))
+      end
+      waiter.value
+      ["fresh"]
+    end
+    expect(subject.lookup(key, settings)).to(eq(["fresh"]))
+  end
+end
