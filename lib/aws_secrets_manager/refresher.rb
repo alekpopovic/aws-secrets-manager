@@ -17,7 +17,7 @@ module AwsSecretsManager
             on_error.call(e.class)
             next
           end
-          after_reload&.call(keys)
+          after_reload&.call(keys) unless keys.empty?
         end
       end
     end

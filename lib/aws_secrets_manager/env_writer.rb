@@ -32,8 +32,9 @@ module AwsSecretsManager
     def write(overwrite:, on_conflict: :raise, owned: {})
       LOCK.synchronize do
         pending = @values.reject do |key, value|
+          next true if ENV[key] == value
           next false if overwrite || !ENV.key?(key) || owned[key] == [@sources[key], ENV[key]]
-          next true if on_conflict == :skip || ENV[key] == value
+          next true if on_conflict == :skip
 
           raise EnvConflictError, "Environment key already defined"
         end

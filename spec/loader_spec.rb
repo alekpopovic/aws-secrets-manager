@@ -49,3 +49,14 @@ RSpec.describe(AwsSecretsManager, "ownership") do
     expect(ENV["SHARED_ENV_KEY"]).to(eq("first"))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "unchanged values") do
+  include_context "stubbed AWS"
+
+  it "reports only actual changes" do
+    described_class.config.secret("unchanged")
+    client.stub_responses(:get_secret_value, secret_string: "same")
+    described_class.load!
+    expect(described_class.reload!).to(be_empty)
+  end
+end
