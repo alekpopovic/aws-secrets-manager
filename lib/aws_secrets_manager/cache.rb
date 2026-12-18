@@ -6,11 +6,17 @@ module AwsSecretsManager
 
     def initialize
       @entries = {}
+      @busy = {}
+      @ready = LOCK.new_cond
       @hits = @misses = 0
     end
 
     def invalidate(name)
-      LOCK.synchronize { @entries.delete_if { |key, _| key[:name] == name } }
+      LOCK.synchronize do
+        @entries.delete_if { |key, _| key[:name] == name }
+        @busy.delete_if { |key, _| key[:name] == name }
+        @ready.broadcast
+      end
     end
 
     def stats
@@ -23,6 +29,15 @@ module AwsSecretsManager
     def lookup(keys, settings)
       return yield(keys) if settings.cache_ttl.zero?
 
+      token = Object.new
+      LOCK.synchronize do
+        while keys.any? { |key| @busy.key?(key) }
+          raise ConfigurationError, "Recursive cache read" if @busy.values.any? { |thread, _| thread == Thread.current }
+
+          @ready.wait
+        end
+        keys.each { |key| @busy[key] = [Thread.current, token] }
+      end
       found = LOCK.synchronize do
         expire
         @entries.slice(*keys)
@@ -38,12 +53,19 @@ module AwsSecretsManager
         LOCK.synchronize do
           missing.zip(results).each do |key, value|
             found[key] = [expires, value]
-            @entries[key] = found[key] if value
+            @entries[key] = found[key] if value && @busy[key]&.last == token
           end
           @entries.shift while @entries.size > settings.cache_size
         end
       end
       keys.map { |key| copy(found.fetch(key).last) }
+    ensure
+      if token
+        LOCK.synchronize do
+          keys.each { |key| @busy.delete(key) if @busy[key]&.last == token }
+          @ready.broadcast
+        end
+      end
     end
 
     private
