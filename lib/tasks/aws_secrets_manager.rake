@@ -22,3 +22,15 @@ namespace :aws_secrets_manager do
     end
   end
 end
+
+namespace :aws_secrets_manager do
+  desc "Preview ENV operations without displaying values"
+  task plan: :environment do
+    puts JSON.generate(AwsSecretsManager.plan)
+  end
+
+  desc "Show local secret loader status"
+  task health: :environment do
+    puts JSON.generate(AwsSecretsManager.health)
+  end
+end
