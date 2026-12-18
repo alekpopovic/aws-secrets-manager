@@ -225,7 +225,7 @@ Start one worker per process after forking. Stop it before reconfiguration. Only
 
 Inspect `stats` for cache hits, misses, request counts and worker state. Use `refresh_running?`, `last_refresh_at`, `last_refresh_error` and `restart_refresh!` for lifecycle management. The last error is a class, never the original exception.
 
-For Puma with preloading, call `AwsSecretsManager.after_fork!` inside `on_worker_boot`. This clears inherited SDK clients and cache and resumes a previously running worker. Recreate injected clients in the child. For Sidekiq, start polling inside the server startup hook and call `stop_refresh!` on shutdown.
+For Puma with preloading, call `AwsSecretsManager.after_fork!` inside `before_worker_boot` on Puma 8. This clears inherited SDK clients and cache and resumes a previously running worker. Recreate injected clients in the child. For Sidekiq, start polling inside the server startup hook and call `stop_refresh!` on shutdown.
 
 ## Troubleshooting and migration from 1.x
 
