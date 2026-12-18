@@ -10,9 +10,11 @@ module AwsSecretsManager
       super
     end
 
-    # Use the same parser for secret bodies and typed JSON fields.
-    def self.parse(text, max_nesting:)
-      JSON.parse(text, object_class: self, max_nesting: max_nesting, allow_duplicate_key: false)
+    class << self
+      # Use the same parser for secret bodies and typed JSON fields.
+      def parse(text, max_nesting:)
+        JSON.parse(text, object_class: self, max_nesting: max_nesting, allow_duplicate_key: false)
+      end
     end
   end
 end
