@@ -4,19 +4,15 @@ module AwsSecretsManager
   module Client
     def client(region = config.region)
       LOCK.synchronize do
-        return config.client if config.client && region == config.region
-
-        options = config.client_options.dup
-        options[:region] = region if region
-        @clients ||= {}
-        @clients[options] ||= Aws::SecretsManager::Client.new(**options)
+        @factory ||= ClientFactory.new
+        @factory.build(config, region)
       end
     end
 
     private
 
     def clear_clients
-      @clients = {}
+      @factory = nil
     end
   end
 end
