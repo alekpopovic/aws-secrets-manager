@@ -6,7 +6,6 @@ if Gem.loaded_specs.key?("rails")
   module AwsSecretsManager
     module Generators
       class Install < Rails::Generators::Base
-        # rubocop:disable Layout/HeredocIndentation
         def create_helper_file
           create_file("config/initializers/aws_secrets_manager.rb", <<-FILE)
 # frozen_string_literal: true
@@ -39,7 +38,6 @@ AwsSecretsManager.get_secret_value(
 )
           FILE
         end
-        # rubocop:enable Layout/HeredocIndentation
       end
     end
   end

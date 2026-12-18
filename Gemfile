@@ -8,4 +8,4 @@ gem "rake"
 gem "rspec"
 gem "rubocop-shopify"
 gem "dotenv"
-gem "rails"
+gem "rails", ENV.fetch("RAILS_VERSION", "~> 8.1.0")
