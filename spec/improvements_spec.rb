@@ -102,4 +102,14 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
   it "rejects unknown SDK options without creating a client" do
     expect { described_class.new(client_options: { retri_limit: 1 }) }.to(raise_error(AwsSecretsManager::ConfigurationError))
   end
+
+  it "allows reads while denying configured, one-off and legacy exports" do
+    manager.config.env_enabled = false
+    manager.config.secret("demo")
+    expect { manager.load! }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    expect { manager.load!("db") }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    expect { manager.get_secret_value(secrets: [{ name: "demo", type: :plaintext }]) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    sdk.stub_responses(:get_secret_value, secret_string: "value")
+    expect(manager.fetch("demo")).to(eq("value"))
+  end
 end

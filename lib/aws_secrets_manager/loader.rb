@@ -39,6 +39,8 @@ module AwsSecretsManager
 
     # Only remove fields previously exported by the same configured projection.
     def apply(definitions, settings, overwrite:, configured: false)
+      raise ConfigurationError, "ENV exports disabled" unless settings.env_enabled
+
       validate_exports!(definitions, settings)
       scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), settings.identifier(item[:name])] })
       token = Object.new
