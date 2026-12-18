@@ -1,0 +1,23 @@
+# frozen_string_literal: true
+
+module AwsSecretsManager
+  class Manager
+    include Redacted
+    include Config
+    include Refresh
+    include Client
+    include GetSecretValue
+
+    def initialize(**options)
+      configure do |settings|
+        options.each do |field, value|
+          raise ConfigurationError, "Unknown manager option" unless Config::Configuration::OPTIONS.include?(field)
+
+          settings.public_send("#{field}=", value)
+        end
+        yield settings if block_given?
+        settings.validate!
+      end
+    end
+  end
+end
