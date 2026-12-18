@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Validates text encoding and JSON structure while preserving binary bytes.
   module Parsers
     private
 

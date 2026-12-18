@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Reads selected JSON fields or AWS metadata.
   module Metadata
     # Read a JSON field and preserve its JSON type.
     def fetch_key(name, key, **options)

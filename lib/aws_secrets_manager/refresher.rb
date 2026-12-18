@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Polls for changed values with jitter and bounded exponential backoff.
   class Refresher
     include Redacted
 
@@ -36,6 +37,7 @@ module AwsSecretsManager
       @thread.alive?
     end
 
+    # Wake a sleeping worker and wait for an active read to finish.
     def stop
       @mutex.synchronize do
         @stopped = true
@@ -60,6 +62,7 @@ module AwsSecretsManager
     end
   end
 
+  # Controls a background polling worker owned by one manager.
   module Refresh
     # Poll configured secrets in the background. The block receives changed key names.
     def start_refresh!(**options, &hook)

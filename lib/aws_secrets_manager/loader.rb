@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Commits staged values after checking the current configuration revision.
   module Loader
     private
 
+    # Apply Rails options before application initializers.
     def apply(definitions, settings, overwrite:, configured: false)
       scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), item[:name]] })
       token = Object.new

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Bounded per-manager cache with coalesced concurrent reads.
   class Cache
     include Redacted
 
@@ -11,6 +12,7 @@ module AwsSecretsManager
       @hits = @misses = 0
     end
 
+    # Drop all versions of one name, including pending cache fills.
     def invalidate(name)
       LOCK.synchronize do
         @entries.delete_if { |key, _| key[:name] == name }
@@ -27,6 +29,7 @@ module AwsSecretsManager
       end
     end
 
+    # Yield missing keys and return independent copies in request order.
     def lookup(keys, settings)
       return yield(keys) if settings.cache_ttl.zero?
 

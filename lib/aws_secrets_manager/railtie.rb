@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Exposes Rails configuration, generators, tasks and notification hooks.
   class Railtie < Rails::Railtie
     config.aws_secrets_manager = ActiveSupport::OrderedOptions.new
 
@@ -9,6 +10,7 @@ module AwsSecretsManager
     end
 
     class << self
+      # Apply Rails options before application initializers.
       def apply(options)
         return if options.enabled == false
 

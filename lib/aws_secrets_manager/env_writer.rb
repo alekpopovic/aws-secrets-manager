@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Stages normalized environment changes and restores old values on write failure.
   class EnvWriter
     include Redacted
     include ConflictDetector
@@ -13,6 +14,7 @@ module AwsSecretsManager
       @sources = {}
     end
 
+    # Stage fields for a single secret and reject duplicate target names.
     def add(name, value, secret = {})
       pairs = value.is_a?(Hash) ? value : { secret.fetch(:as, name) => value }
       pairs = flatten(pairs) if secret[:flatten]
@@ -34,6 +36,7 @@ module AwsSecretsManager
       end
     end
 
+    # Apply staged changes and return written key and value pairs.
     def write(overwrite:, on_conflict: :raise, owned: {}, missing: :keep, scope: [])
       LOCK.synchronize do
         pending = resolve_conflicts(overwrite, on_conflict, owned, missing, scope)

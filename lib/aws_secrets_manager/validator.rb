@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Validates and normalizes secret definitions before AWS access.
   module Validator
+    # Accepted secret definition keys.
     FIELDS = %w[name type version_id version_stage optional region as prefix mapping only flatten].freeze
 
     module_function
 
+    # Convert supported keys to symbols and validate each option.
     def call(input)
       unless input.is_a?(Array) && !input.empty?
         raise ValidationError, "Expected a non-empty array of secrets"

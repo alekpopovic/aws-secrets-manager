@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Converts SDK responses into name and parsed value pairs.
   class Fetcher
     include Redacted
     include Parsers
 
+    # Maps AWS service codes to public exception classes.
     ERRORS = {
       "ResourceNotFoundException" => SecretNotFoundError,
       "AccessDeniedException" => AccessDeniedError,
@@ -16,6 +18,7 @@ module AwsSecretsManager
       @client = client
     end
 
+    # Fetch one version and sanitize SDK errors.
     def fetch(secret)
       options = secret.slice(:version_id, :version_stage)
       response = @client.get_secret_value(secret_id: secret[:name], **options)
@@ -28,6 +31,7 @@ module AwsSecretsManager
       raise FetchError, "AWS network request failed", cause: nil
     end
 
+    # Match unordered AWS batch responses by name or full ARN.
     def batch(secrets)
       result = @client.batch_get_secret_value(secret_id_list: secrets.map { |item| item[:name] })
       entries = result.secret_values || []

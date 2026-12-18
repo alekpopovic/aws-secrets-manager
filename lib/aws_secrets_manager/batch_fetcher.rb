@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Groups requests by region and preserves caller order.
   module BatchFetcher
     private
 

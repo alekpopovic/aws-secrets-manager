@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Public secret read, export and cache management operations.
   module GetSecretValue
     include BatchFetcher
     include Instrumentation

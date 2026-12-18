@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # A separate configuration, client pool, cache and refresh lifecycle. ENV remains shared.
   class Manager
     include Redacted
     include Config

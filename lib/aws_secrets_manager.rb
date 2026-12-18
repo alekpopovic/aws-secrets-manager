@@ -10,7 +10,9 @@ require_relative "aws_secrets_manager/version"
   require_relative "aws_secrets_manager/#{file}"
 end
 
+# Read AWS secrets directly or import selected fields into the process environment.
 module AwsSecretsManager
+  # Serializes configuration snapshots and process-wide ENV changes.
   LOCK = Monitor.new
   extend Config
   extend Refresh

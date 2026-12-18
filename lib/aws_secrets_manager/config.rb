@@ -1,13 +1,16 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Configures the default API and isolated manager instances.
   module Config
     PLAINTEXT = "plaintext"
     KEY_VALUE = "key_value"
 
+    # Holds read options, credentials providers and secret definitions.
     class Configuration
       include Redacted
 
+      # Supported manager keyword options.
       OPTIONS = %i[concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
@@ -22,6 +25,7 @@ module AwsSecretsManager
         end
       end
 
+      # Copy and freeze caller-owned data structures without freezing SDK clients.
       def immutable(value)
         case value
         when Hash then value.transform_values { |entry| immutable(entry) }.freeze

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module AwsSecretsManager
+  # Reports timing and counts without names or values.
   module Instrumentation
     private
 
