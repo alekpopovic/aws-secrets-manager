@@ -12,7 +12,7 @@ module AwsSecretsManager
       include ConfigurationValidator
 
       # Supported manager keyword options.
-      OPTIONS = %i[reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[regional_credentials reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision, :source_revision
 
       OPTIONS.each do |field|
@@ -20,7 +20,7 @@ module AwsSecretsManager
 
         define_method("#{field}=") do |value|
           @lock.synchronize do
-            if (field == :client && !client.equal?(value)) || (field == :client_options && client_options != value)
+            if (field == :client && !client.equal?(value)) || ([:client_options, :regional_credentials].include?(field) && public_send(field) != value)
               @source_revision = Object.new
             end
             instance_variable_set("@#{field}", immutable(value))
@@ -54,6 +54,7 @@ module AwsSecretsManager
         @clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
         @coalesce = false
         @reuse_workers = false
+        @regional_credentials = {}.freeze
         @client_options = {}.freeze
         @secrets = [].freeze
         @overwrite = false
@@ -72,6 +73,16 @@ module AwsSecretsManager
         @prefix = ""
         @secret_prefix = ""
         @protected_keys = %w[PATH HOME RUBYOPT RUBYLIB LD_PRELOAD BUNDLE_GEMFILE BUNDLE_PATH GEM_HOME GEM_PATH LD_LIBRARY_PATH DYLD_INSERT_LIBRARIES AWS_PROFILE AWS_CONFIG_FILE AWS_SHARED_CREDENTIALS_FILE AWS_ENDPOINT_URL AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN].freeze
+      end
+
+      # Register an SDK refreshing role provider for a region.
+      def assume_role(role_arn:, session_name:, region: self.region, **options)
+        raise ConfigurationError, "Expected a region" unless Validator.region?(region)
+
+        provider = Aws::AssumeRoleCredentials.new(role_arn: role_arn, role_session_name: session_name, region: region, **options)
+        self.regional_credentials = regional_credentials.merge(region => provider)
+      rescue Aws::STS::Errors::ServiceError, Seahorse::Client::NetworkingError
+        raise CredentialsError, "Unable to assume role", cause: nil
       end
 
       def secret(name, type: :plaintext, **options)

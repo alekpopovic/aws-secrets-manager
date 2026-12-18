@@ -21,4 +21,15 @@ RSpec.describe(AwsSecretsManager::Manager, "AWS controls") do
     sdk.stub_responses(:describe_secret, version_ids_to_stages: {})
     expect { manager.changed?("db", version_id: "a") }.to(raise_error(AwsSecretsManager::SecretNotFoundError))
   end
+
+  it "configures refreshing regional providers explicitly" do
+    provider = Aws::Credentials.new("fixture", "fixture")
+    expect(Aws::AssumeRoleCredentials).to(receive(:new).with(role_arn: "test", role_session_name: "test",
+      region: "eu-west-1").and_return(provider))
+    manager.config.assume_role(role_arn: "test", session_name: "test")
+    expect(sdk.config.credentials).to(equal(provider))
+    expect(manager.client("us-east-1").config.credentials).not_to(equal(provider))
+    expect { described_class.new(regional_credentials: { "bad" => provider }) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    expect { manager.config.assume_role(region: nil, role_arn: "x", session_name: "y") }.to(raise_error(AwsSecretsManager::ConfigurationError))
+  end
 end

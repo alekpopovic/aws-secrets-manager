@@ -15,6 +15,9 @@ module AwsSecretsManager
 
       options = settings.client_options.dup
       options[:region] = region if region
+      if settings.regional_credentials.key?(region)
+        options[:credentials] = settings.regional_credentials.fetch(region)
+      end
       @clients[options] ||= Aws::SecretsManager::Client.new(**options)
     end
   end

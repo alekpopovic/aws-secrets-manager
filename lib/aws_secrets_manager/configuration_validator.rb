@@ -25,6 +25,9 @@ module AwsSecretsManager
         raise ConfigurationError, "Invalid AWS settings or telemetry callback"
       end
 
+      unless regional_credentials.is_a?(Hash) && regional_credentials.all? { |key, provider| Validator.region?(key) && provider.respond_to?(:credentials) }
+        raise ConfigurationError, "Invalid regional credentials"
+      end
       known = Aws::SecretsManager::Client.plugins.flat_map { |plugin| plugin.options.map(&:name) }
       raise ConfigurationError, "Unknown AWS client option" unless (client_options.keys - known).empty?
 
