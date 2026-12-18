@@ -2,13 +2,12 @@
 
 require "json"
 require "monitor"
-require "zeitwerk"
 require "aws-sdk-secretsmanager"
-require "active_support/inflector"
 require_relative "aws_secrets_manager/errors"
 
-loader = Zeitwerk::Loader.for_gem(warn_on_extra_files: false)
-loader.setup
+%w[config client validator fetcher env_writer get_secret_value].each do |file|
+  require_relative "aws_secrets_manager/#{file}"
+end
 
 module AwsSecretsManager
   LOCK = Monitor.new

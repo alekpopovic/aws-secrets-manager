@@ -29,7 +29,5 @@ Gem::Specification.new do |spec|
 
   spec.require_paths = ["lib"]
 
-  spec.add_dependency("activesupport")
-  spec.add_dependency("aws-sdk-secretsmanager")
-  spec.add_dependency("zeitwerk")
+  spec.add_dependency("aws-sdk-secretsmanager", "~> 1.108")
 end

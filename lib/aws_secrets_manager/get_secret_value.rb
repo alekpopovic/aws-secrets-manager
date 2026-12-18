@@ -17,10 +17,12 @@ module AwsSecretsManager
       raise ValidationError, "Expected a hash" unless input.is_a?(Hash)
 
       definitions = Validator.call(input[:secrets] || input["secrets"])
-      definitions.filter_map { |secret| read_secret(secret) }.each do |name, value|
-        pairs = value.is_a?(Hash) ? value : { name => value }
-        pairs.each { |key, item| ENV[key.underscore.upcase] = item }
+      writer = EnvWriter.new
+      definitions.each do |secret|
+        result = read_secret(secret)
+        writer.add(*result, secret) if result
       end
+      writer.write(overwrite: true)
       definitions
     end
 
