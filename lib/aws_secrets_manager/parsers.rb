@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+module AwsSecretsManager
+  module Parsers
+    private
+
+    def parse(response, type)
+      value = type == "binary" ? response.secret_binary : response.secret_string
+      raise InvalidSecretFormatError, "Missing or empty secret" if value.nil? || value.empty?
+      return value if type == "binary"
+
+      value = value.dup.force_encoding(Encoding::UTF_8)
+      raise InvalidSecretFormatError, "Invalid UTF-8" unless value.valid_encoding?
+      return value if type == "plaintext"
+
+      object = JSON.parse(value)
+      unless object.is_a?(Hash) && !object.empty?
+        raise InvalidSecretFormatError, "Expected a non-empty JSON object"
+      end
+      object
+    rescue JSON::ParserError
+      raise InvalidSecretFormatError, "Invalid secret JSON", cause: nil
+    end
+  end
+end

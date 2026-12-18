@@ -38,3 +38,13 @@ RSpec.describe(AwsSecretsManager, ".fetch") do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager, "text encoding") do
+  include_context "stubbed AWS"
+
+  it "rejects invalid UTF-8 without returning input" do
+    response = Aws::SecretsManager::Types::GetSecretValueResponse.new(secret_string: "private\xff".b)
+    allow(client).to(receive(:get_secret_value).and_return(response))
+    expect { described_class.fetch("db") }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError, "Invalid UTF-8"))
+  end
+end

@@ -3,6 +3,7 @@
 module AwsSecretsManager
   class Fetcher
     include Redacted
+    include Parsers
 
     ERRORS = {
       "ResourceNotFoundException" => SecretNotFoundError,
@@ -48,22 +49,6 @@ module AwsSecretsManager
       raise ERRORS.fetch(e.code, FetchError), "AWS batch request failed", cause: nil
     rescue Seahorse::Client::NetworkingError
       raise FetchError, "AWS network request failed", cause: nil
-    end
-
-    private
-
-    def parse(response, type)
-      value = type == "binary" ? response.secret_binary : response.secret_string
-      raise InvalidSecretFormatError, "Missing or empty secret" if value.nil? || value.empty?
-      return value unless type == "key_value"
-
-      object = JSON.parse(value)
-      unless object.is_a?(Hash) && !object.empty?
-        raise InvalidSecretFormatError, "Expected a non-empty JSON object"
-      end
-      object
-    rescue JSON::ParserError
-      raise InvalidSecretFormatError, "Invalid secret JSON", cause: nil
     end
   end
 end
