@@ -2,7 +2,9 @@
 
 require "aws_secrets_manager"
 
-if ENV.fetch("AWS_SECRETS_ENABLED", Rails.env.test? ? "false" : "true") == "true"
+enabled = Rails.application&.config&.aws_secrets_manager&.enabled
+enabled = !Rails.env.test? if enabled.nil?
+if ENV.fetch("AWS_SECRETS_ENABLED", enabled.to_s) == "true"
   AwsSecretsManager.configure do |config|
 <% if options[:yaml] -%>
     config.load_yaml(Rails.root.join("config/secrets_manager.yml"))

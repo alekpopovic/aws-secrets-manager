@@ -42,3 +42,20 @@ RSpec.describe(AwsSecretsManager::Generators::InstallGenerator, "YAML") do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager::Railtie) do
+  it "respects disabled configuration and reports sanitized events" do
+    options = ActiveSupport::OrderedOptions.new
+    options.enabled = false
+    options.region = "eu-west-1"
+    described_class.apply(options)
+    expect(AwsSecretsManager.config.region).to(be_nil)
+    options.enabled = true
+    described_class.apply(options)
+    expect(AwsSecretsManager.config.region).to(eq("eu-west-1"))
+    allow(Rails).to(receive(:logger).and_return(Logger.new(File::NULL)))
+    AwsSecretsManager.config.instrumenter.call(:fetch, count: 1, success: true)
+    options.unknown = true
+    expect { described_class.apply(options) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+  end
+end
