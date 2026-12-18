@@ -88,6 +88,13 @@ module AwsSecretsManager
       end
 
       def validate!
+        unless (region.nil? || Validator.region?(region)) && (client.nil? || client.respond_to?(:get_secret_value)) &&
+            client_options.is_a?(Hash) && client_options.keys.all?(Symbol) &&
+            (!client_options.key?(:region) || Validator.region?(client_options[:region])) &&
+            (instrumentation_error.nil? || instrumentation_error.respond_to?(:call))
+          raise ConfigurationError, "Invalid AWS settings or telemetry callback"
+        end
+
         unless concurrency.is_a?(Integer) && concurrency.between?(1, 32)
           raise ConfigurationError, "Expected concurrency between 1 and 32"
         end
@@ -99,7 +106,7 @@ module AwsSecretsManager
           raise ConfigurationError, "Invalid protected keys"
         end
 
-        unless cache_ttl.is_a?(Numeric) && cache_ttl.finite? && cache_ttl >= 0 && [true, false].include?(batch) &&
+        unless Validator.duration?(cache_ttl) && [true, false].include?(batch) &&
             (instrumenter.nil? || instrumenter.respond_to?(:call))
           raise ConfigurationError, "Invalid read options"
         end

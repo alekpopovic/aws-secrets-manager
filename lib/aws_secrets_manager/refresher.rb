@@ -8,8 +8,8 @@ module AwsSecretsManager
     attr_reader :last_at, :error
 
     def initialize(manager, interval:, on_error:, jitter: 0.1, &after_reload)
-      unless interval.is_a?(Numeric) && interval.finite? && interval.positive? &&
-          on_error.respond_to?(:call) && (0.0..0.5).cover?(jitter)
+      unless Validator.duration?(interval) && interval.positive? &&
+          on_error.respond_to?(:call) && Validator.duration?(jitter) && jitter <= 0.5
         raise ConfigurationError, "Invalid refresh settings"
       end
 

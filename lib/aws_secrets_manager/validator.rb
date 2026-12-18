@@ -19,7 +19,7 @@ module AwsSecretsManager
 
         secret = entry.transform_keys(&:to_s)
         invalid! unless (secret.keys - FIELDS).empty? && secret.length == entry.length
-        invalid! unless string?(secret["name"])
+        validate_identity!(secret)
         secret["type"] = secret["type"].to_s
         invalid! unless %w[plaintext key_value binary].include?(secret["type"])
         secret.slice("as", "region", "version_id", "version_stage").each_value { |value| invalid! unless string?(value) }
@@ -36,6 +36,25 @@ module AwsSecretsManager
         end
         secret.transform_keys(&:to_sym)
       end
+    end
+
+    def validate_identity!(secret)
+      id = secret["name"]
+      invalid! unless string?(id) && id.length <= 2048
+      if id.start_with?("arn:")
+        invalid! unless id.match?(%r{\Aarn:aws[a-z0-9-]*:secretsmanager:[a-z0-9-]+:\d{12}:secret:[\w/+=.@-]+\z})
+      end
+      invalid! if secret.key?("region") && !region?(secret["region"])
+      invalid! if secret.key?("version_id") && !secret["version_id"].to_s.length.between?(32, 64)
+      invalid! if secret["version_stage"].to_s.length > 256
+    end
+
+    def region?(region)
+      region.is_a?(String) && region.match?(/\A[a-z]{2}(?:-[a-z0-9]+)+-\d+\z/)
+    end
+
+    def duration?(value)
+      value.is_a?(Numeric) && value.real? && value.finite? && value >= 0
     end
 
     def string?(value)

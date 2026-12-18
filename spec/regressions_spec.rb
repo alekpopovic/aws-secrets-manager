@@ -49,3 +49,26 @@ RSpec.describe(AwsSecretsManager, "telemetry in rescue") do
     expect(events).to(eq([true]))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "input boundaries") do
+  include_context "stubbed AWS"
+
+  it "rejects invalid SDK settings and callbacks" do
+    { region: 42, client: Object.new, client_options: { "bad" => true }, instrumentation_error: true,
+      cache_ttl: Complex(1, 1) }.each do |key, value|
+      expect { AwsSecretsManager::Manager.new(**{ key => value }) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    end
+  end
+
+  it "validates identifiers, version lengths and jitter" do
+    ["arn:aws:s3:bad", "x" * 2049].each do |name|
+      expect { described_class.fetch(name) }.to(raise_error(AwsSecretsManager::ValidationError))
+    end
+    [{ version_id: "short" }, { version_stage: "x" * 257 }, { region: "invalid" }].each do |options|
+      expect { described_class.fetch("db", **options) }.to(raise_error(AwsSecretsManager::ValidationError))
+    end
+    described_class.config.secret("demo")
+    expect { described_class.start_refresh!(interval: 1, jitter: "bad", on_error: proc {}) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    expect(client.api_requests).to(be_empty)
+  end
+end
