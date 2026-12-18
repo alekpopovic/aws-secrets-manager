@@ -19,6 +19,8 @@ module AwsSecretsManager
   class EnvConflictError < Error; end
   # An AWS service or transport request failed.
   class FetchError < Error; end
+  # Retryable transport or service failure.
+  class TransientError < FetchError; end
   # A newer load or a configuration change superseded this response.
   class StaleLoadError < Error; end
 

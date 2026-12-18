@@ -8,6 +8,8 @@ module AwsSecretsManager
 
     # Maps AWS service codes to public exception classes.
     ERRORS = {
+      "ThrottlingException" => TransientError,
+      "InternalServiceError" => TransientError,
       "ResourceNotFoundException" => SecretNotFoundError,
       "AccessDeniedException" => AccessDeniedError,
       "AccessDenied" => AccessDeniedError,
@@ -28,7 +30,7 @@ module AwsSecretsManager
 
       raise ERRORS.fetch(error.code, FetchError), "AWS secret request failed", cause: nil
     rescue Seahorse::Client::NetworkingError
-      raise FetchError, "AWS network request failed", cause: nil
+      raise TransientError, "AWS network request failed", cause: nil
     end
 
     # Match unordered AWS batch responses by name or full ARN.
@@ -52,7 +54,7 @@ module AwsSecretsManager
     rescue Aws::SecretsManager::Errors::ServiceError => error
       raise ERRORS.fetch(error.code, FetchError), "AWS batch request failed", cause: nil
     rescue Seahorse::Client::NetworkingError
-      raise FetchError, "AWS network request failed", cause: nil
+      raise TransientError, "AWS network request failed", cause: nil
     end
   end
 end

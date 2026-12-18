@@ -50,7 +50,7 @@ module AwsSecretsManager
       found = @lock.synchronize do
         expire
         keys.uniq.each { |key| @entries[key] = @entries.delete(key) if @entries.key?(key) }
-        @entries.slice(*keys)
+        @entries.slice(*keys).select { |_, entry| entry.first > now }
       end
       missing = keys.uniq - found.keys
       @lock.synchronize do
@@ -58,12 +58,26 @@ module AwsSecretsManager
         @misses += missing.size
       end
       unless missing.empty?
-        results = yield(missing)
-        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        begin
+          results = yield(missing)
+        rescue TransientError
+          stale = @lock.synchronize do
+            expire
+            @entries.slice(*missing)
+          end
+          raise unless missing.one? && settings.stale_if_error.positive? && stale.size == missing.size
+
+          return keys.map { |key| copy(found.fetch(key) { stale.fetch(key) }.last) }
+        rescue AwsSecretsManager::Error
+          @lock.synchronize { missing.each { |key| @entries.delete(key) if @busy[key]&.last == token } }
+          raise
+        end
+        fetched_at = now
         @lock.synchronize do
           missing.zip(results).each do |key, value|
             ttl = key.fetch(:cache_ttl, settings.cache_ttl)
-            found[key] = [now + ttl, value]
+            found[key] = [fetched_at + ttl, fetched_at + ttl + settings.stale_if_error, value]
+            @entries.delete(key) if !value && @busy[key]&.last == token
             @entries[key] = found[key] if value && ttl.positive? && @busy[key]&.last == token
           end
           while @entries.size > settings.cache_size
@@ -84,9 +98,13 @@ module AwsSecretsManager
 
     private
 
+    def now
+      Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
     def expire
-      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      @entries.delete_if { |_, entry| entry.first <= now }
+      current = now
+      @entries.delete_if { |_, entry| entry[1] <= current }
     end
 
     def copy(value)

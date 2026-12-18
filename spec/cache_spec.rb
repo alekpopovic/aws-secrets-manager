@@ -107,3 +107,21 @@ RSpec.describe(AwsSecretsManager::Cache, "wait deadlines") do
     expect(subject.lookup(key, settings)).to(eq(["fresh"]))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Cache, "transient failures") do
+  it "serves stale data only within the grace window for transient failures" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.cache_ttl = 10
+    settings.stale_if_error = 5
+    key = [{ name: "demo" }]
+    clock = 0
+    allow(subject).to(receive(:now) { clock })
+    subject.lookup(key, settings) { ["old"] }
+    clock = 11
+    expect(subject.lookup(key, settings) { raise AwsSecretsManager::TransientError }).to(eq(["old"]))
+    expect { subject.lookup(key, settings) { raise AwsSecretsManager::AccessDeniedError } }.to(raise_error(AwsSecretsManager::AccessDeniedError))
+    expect(subject.stats[:cache_entries]).to(eq(0))
+    clock = 16
+    expect { subject.lookup(key, settings) { raise AwsSecretsManager::TransientError } }.to(raise_error(AwsSecretsManager::TransientError))
+  end
+end
