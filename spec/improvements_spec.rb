@@ -87,4 +87,15 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     sdk.stub_responses(:get_secret_value, secret_string: '{"a":{"x":1,"x":2}}')
     expect { manager.fetch("db", type: :key_value) }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
   end
+
+  it "rejects duplicate, oversized and multi-document YAML" do
+    require "tempfile"
+    ["secrets: []\nsecrets: [{name: db, type: plaintext}]", "a: 1\n---\nb: 2", "x" * 1_048_577].each do |text|
+      Tempfile.create do |file|
+        file.write(text)
+        file.flush
+        expect { manager.config.load_yaml(file.path) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+      end
+    end
+  end
 end
