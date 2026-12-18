@@ -1,5 +1,19 @@
 ## [Unreleased]
-### 2.0.0.pre.1
+
+## [2.0.0] - 2026-12-18
+
+### Migration
+
+- Require Ruby 3.3 or newer. Keep the 1.x loader for migration. Protected ENV names now apply to all writes.
+- Use configuration methods instead of mutating definition arrays. Existing values are preserved by default in load!.
+- Review normalized names, conflict rules and the Rails initializer before upgrading.
+
+### Changes
+
+- Add independent manager instances, bounded caching, invalidation, shared cache misses and grouped regional reads.
+- Guard concurrent writes against stale results. Filter object inspection and telemetry, and expose worker lifecycle controls.
+- Support metadata checks, JSON field reads, Rails diagnostics, notifications and post-fork client rebuilding.
+- Package RBS declarations and test installation, Rails boot and LocalStack in CI.
 
 - Add direct reads, guarded ENV loading, safe YAML definitions, Rails generation and opt-in refresh.
 - Add versioned, binary, regional, cached and batch reads.
