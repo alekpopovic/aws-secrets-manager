@@ -43,3 +43,15 @@ RSpec.describe(AwsSecretsManager, "client isolation") do
     end
   end
 end
+
+RSpec.describe(AwsSecretsManager, "telemetry") do
+  include_context "stubbed AWS"
+
+  it "preserves results and errors when both hooks fail" do
+    described_class.config.instrumenter = ->(*) { raise "offline" }
+    described_class.config.instrumentation_error = ->(*) { raise "offline" }
+    client.stub_responses(:get_secret_value, { secret_string: "ok" }, "AccessDeniedException")
+    expect(described_class.fetch("db")).to(eq("ok"))
+    expect { described_class.fetch("db") }.to(raise_error(AwsSecretsManager::AccessDeniedError))
+  end
+end

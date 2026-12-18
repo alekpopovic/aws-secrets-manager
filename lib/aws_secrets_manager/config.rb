@@ -6,7 +6,7 @@ module AwsSecretsManager
     KEY_VALUE = "key_value"
 
     class Configuration
-      OPTIONS = %i[region client client_options cache_ttl instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision
 
       OPTIONS.each do |field|
