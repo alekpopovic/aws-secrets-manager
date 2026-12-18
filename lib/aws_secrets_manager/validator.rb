@@ -4,7 +4,7 @@ module AwsSecretsManager
   # Validates and normalizes secret definitions before AWS access.
   module Validator
     # Accepted secret definition keys.
-    FIELDS = %w[cache_ttl name type version_id version_stage optional region as prefix mapping only flatten].freeze
+    FIELDS = %w[schema cache_ttl name type version_id version_stage optional region as prefix mapping only flatten].freeze
 
     module_function
 
@@ -32,6 +32,9 @@ module AwsSecretsManager
         mapping = secret.fetch("mapping", empty_mapping)
         invalid! unless only.is_a?(Array) && only.all? { |key| string?(key) }
         invalid! unless mapping.is_a?(Hash) && mapping.all? { |key, value| string?(key) && string?(value) }
+        if secret.key?("schema")
+          invalid! unless secret["type"] == "key_value" && secret["schema"].is_a?(Schema) && secret["schema"].frozen?
+        end
         if secret["type"] == "key_value"
           invalid! if secret.key?("as")
         else

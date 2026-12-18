@@ -25,8 +25,12 @@ module AwsSecretsManager
         settings.immutable(item.slice(:cache_ttl, :name, :type, :optional, :version_id, :version_stage)
           .merge(name: settings.identifier(item[:name]), region: item.fetch(:region, settings.region), revision: settings.revision))
       end
-      cache.lookup(keys, settings) do |missing|
+      results = cache.lookup(keys, settings) do |missing|
         measure(settings, :fetch, missing.size) { read_uncached(missing, settings) }
+      end
+      definitions.zip(results).map do |definition, result|
+        schema = definition[:schema]
+        schema && result ? [result.first, schema.apply(result.last)] : result
       end
     end
   end

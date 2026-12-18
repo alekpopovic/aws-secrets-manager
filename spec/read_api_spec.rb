@@ -34,4 +34,20 @@ RSpec.describe(AwsSecretsManager::Manager, "read conveniences") do
     expect(manager.cache_info("x").first[:ttl]).to(be_between(0, 60))
     expect(manager.cache_info("x").inspect).not_to(include("hidden"))
   end
+
+  it "validates typed schema fields, defaults, custom converters and predicates" do
+    manager.config.secret("db", type: :key_value) do |schema|
+      schema.integer(:port, default: "42", validate: ->(number) { number.positive? })
+      schema.string(:name, required: true)
+      schema.field(:token, cast: ->(text) { text.upcase })
+      schema.boolean(:ssl)
+    end
+    sdk.stub_responses(:get_secret_value, { secret_string: '{"name":"demo","token":"x"}' },
+      { secret_string: '{"name":"demo","port":0}' }, { secret_string: '{"port":1}' })
+    expect(manager.fetch_all["db"]).to(eq("name" => "demo", "port" => 42, "token" => "X"))
+    2.times { expect { manager.reload! }.to(raise_error(AwsSecretsManager::InvalidSecretFormatError)) }
+    expect { manager.secret("db").fetch("port", cast: ->(*) { raise "private" }) }
+      .to(raise_error(AwsSecretsManager::InvalidSecretFormatError))
+    expect { manager.config.secret("bad") { |s| s.string("") } }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
 end

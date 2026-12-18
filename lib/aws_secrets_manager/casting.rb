@@ -5,7 +5,15 @@ module AwsSecretsManager
   module Casting
     private
 
+    def custom_cast(callable, value)
+      callable.call(value)
+    rescue StandardError
+      raise InvalidSecretFormatError, "Custom conversion failed", cause: nil
+    end
+
     def convert(value, type)
+      return custom_cast(type, value) if type.respond_to?(:call)
+
       case type
       when nil then value
       when :integer

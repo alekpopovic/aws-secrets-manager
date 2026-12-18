@@ -76,6 +76,11 @@ module AwsSecretsManager
 
       def secret(name, type: :plaintext, **options)
         @lock.synchronize do
+          if block_given?
+            schema = Schema.new(self)
+            yield schema
+            options[:schema] = schema.seal
+          end
           entry = immutable(options.merge(name: name, type: type))
           return if @secrets.include?(entry)
 
