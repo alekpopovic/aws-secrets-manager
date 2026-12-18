@@ -35,6 +35,14 @@ RSpec.describe(AwsSecretsManager::Manager, "read conveniences") do
     expect(manager.cache_info("x").inspect).not_to(include("hidden"))
   end
 
+  it "casts uncached duplicate-checked hashes after parsing" do
+    manager.config.cache_ttl = 0
+    manager.config.secret("db", type: :key_value) { |schema| schema.integer(:a) }
+    sdk.stub_responses(:get_secret_value, secret_string: '{"a":"2"}')
+    expect(manager.fetch_all).to(eq("db" => { "a" => 2 }))
+    expect { manager.fetch("x", type: :key_value, schema: {}) }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
+
   it "validates typed schema fields, defaults, custom converters and predicates" do
     manager.config.secret("db", type: :key_value) do |schema|
       schema.integer(:port, default: "42", validate: ->(number) { number.positive? })

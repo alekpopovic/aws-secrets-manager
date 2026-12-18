@@ -38,7 +38,7 @@ module AwsSecretsManager
 
     # Apply declared constraints while preserving undeclared fields.
     def apply(object)
-      output = object.dup
+      output = object.to_h.dup
       @fields.each do |key, (cast, required, default, predicate)|
         value = object.fetch(key, default)
         if value.equal?(Metadata::UNSET)
