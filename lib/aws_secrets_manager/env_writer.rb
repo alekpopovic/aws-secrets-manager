@@ -22,6 +22,7 @@ module AwsSecretsManager
         next if secret[:only] && !secret[:only].include?(key)
 
         source = [secret[:region], secret.fetch(:name, name), key].map { |part| part&.dup&.freeze }
+        source << (secret.except(:configured) if secret[:configured])
         key = secret.fetch(:mapping, {}).fetch(key, key)
         unless item.is_a?(String) || item.is_a?(Numeric) || item == true || item == false
           raise InvalidSecretFormatError, "Expected a scalar value"

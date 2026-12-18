@@ -5,9 +5,13 @@ module AwsSecretsManager
   module Loader
     private
 
-    # Apply Rails options before application initializers.
+    # Only remove fields previously exported by the same configured projection.
     def apply(definitions, settings, overwrite:, configured: false)
       scope = settings.immutable(definitions.map { |item| [item.fetch(:region, settings.region), item[:name]] })
+      projections = definitions.map do |item|
+        settings.immutable({ region: settings.region, prefix: settings.prefix }.merge(item)
+          .slice(:region, :name, :type, :prefix, :mapping, :as, :only, :flatten, :version_id, :version_stage))
+      end
       token = Object.new
       LOCK.synchronize do
         check_revision!(settings)
@@ -15,8 +19,8 @@ module AwsSecretsManager
         scope.each { |source| @loads[source] = token }
       end
       writer = EnvWriter.new(settings.protected_keys)
-      definitions.zip(read_many(definitions, settings)).each do |secret, result|
-        writer.add(*result, { prefix: settings.prefix, region: settings.region }.merge(secret)) if result
+      definitions.zip(read_many(definitions, settings), projections).each do |_, result, projection|
+        writer.add(*result, projection.merge(configured: configured)) if result
       end
       LOCK.synchronize do
         check_revision!(settings)
@@ -24,7 +28,7 @@ module AwsSecretsManager
 
         @owned ||= {}
         changes = writer.write(overwrite: overwrite, on_conflict: settings.on_conflict, owned: @owned,
-          missing: configured ? settings.on_missing : :keep, scope: scope)
+          missing: configured ? settings.on_missing : :keep, scope: projections)
         changes.each do |key, value|
           if value.nil?
             @owned.delete(key)

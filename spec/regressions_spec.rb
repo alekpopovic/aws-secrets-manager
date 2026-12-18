@@ -12,3 +12,16 @@ RSpec.describe(AwsSecretsManager, "reconfiguration") do
     expect(ENV["PROBE"]).to(eq("second"))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "projection changes") do
+  include_context "stubbed AWS"
+
+  it "keeps one-off fields excluded from the configured projection" do
+    client.stub_responses(:get_secret_value, secret_string: '{"host":"a","port":"b"}')
+    described_class.config.secret("db", type: :key_value, only: ["host"], prefix: "PROBE_")
+    described_class.config.on_missing = :remove
+    described_class.load!("db", type: :key_value, prefix: "PROBE_")
+    expect(described_class.reload!).to(be_empty)
+    expect(ENV["PROBE_PORT"]).to(eq("b"))
+  end
+end
