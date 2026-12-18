@@ -12,7 +12,7 @@ module AwsSecretsManager
       include ConfigurationValidator
 
       # Supported manager keyword options.
-      OPTIONS = %i[env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision, :source_revision
 
       OPTIONS.each do |field|
@@ -47,6 +47,7 @@ module AwsSecretsManager
         @revision = Object.new
         @source_revision = Object.new
         @env_enabled = true
+        @cache_max_bytes = nil
         @client_options = {}.freeze
         @secrets = [].freeze
         @overwrite = false

@@ -43,11 +43,13 @@ module AwsSecretsManager
     # Store a result and evict the oldest entries over budget.
     def put(key, entry, settings)
       delete(key)
+      return 0 if settings.cache_max_bytes && entry.bytes > settings.cache_max_bytes
+
       @bytes += entry.bytes
       @entries[key] = entry
       @next_expiry = entry.discard if entry.discard < @next_expiry
       count = 0
-      while @entries.size > settings.cache_size
+      while @entries.size > settings.cache_size || (settings.cache_max_bytes && @bytes > settings.cache_max_bytes)
         @bytes -= @entries.shift.last.bytes
         count += 1
       end

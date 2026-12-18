@@ -28,6 +28,9 @@ module AwsSecretsManager
         raise ConfigurationError, "Expected concurrency between 1 and 32"
       end
 
+      if cache_max_bytes && !(cache_max_bytes.is_a?(Integer) && cache_max_bytes.positive?)
+        raise ConfigurationError, "Invalid byte budget"
+      end
       raise ConfigurationError, "Invalid cache size" unless cache_size.is_a?(Integer) && cache_size.positive?
       raise ConfigurationError, "Unknown missing key policy" unless [:keep, :remove, :raise].include?(on_missing)
 

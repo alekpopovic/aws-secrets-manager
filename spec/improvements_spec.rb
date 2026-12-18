@@ -122,4 +122,12 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     manager.invalidate!("b")
     expect(manager.stats[:cached_string_bytes]).to(eq(0))
   end
+
+  it "enforces byte and entry budgets without caching oversized responses" do
+    manager.config.cache_ttl = 60
+    manager.config.cache_max_bytes = 3
+    sdk.stub_responses(:get_secret_value, secret_string: "x")
+    %w[a b big].each { |key| manager.fetch(key) }
+    expect(manager.stats).to(include(cache_entries: 1, cached_string_bytes: 2, cache_evictions: 1))
+  end
 end
