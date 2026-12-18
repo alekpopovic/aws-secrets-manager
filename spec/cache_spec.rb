@@ -75,3 +75,18 @@ RSpec.describe(AwsSecretsManager, "cache controls") do
     expect(described_class.stats[:cache_entries]).to(eq(0))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "per-secret TTL") do
+  include_context "stubbed AWS"
+
+  it "caches only selected definitions and discards old revisions" do
+    client.stub_responses(:get_secret_value, secret_string: "ok")
+    described_class.config.secret("one", cache_ttl: 20)
+    described_class.config.secret("two")
+    2.times { described_class.fetch_all }
+    expect(client.api_requests.size).to(eq(3))
+    described_class.config.region = "us-east-1"
+    expect(described_class.stats[:cache_entries]).to(eq(0))
+    expect { described_class.fetch("db", cache_ttl: -1) }.to(raise_error(AwsSecretsManager::ValidationError))
+  end
+end

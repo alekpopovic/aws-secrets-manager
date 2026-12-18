@@ -55,6 +55,10 @@ module AwsSecretsManager
     # Return cache and request counts and refresh status without secret data.
     def stats
       @lock.synchronize do
+        if @cache_revision != config.revision
+          @cache = Cache.new
+          @cache_revision = config.revision
+        end
         @cache ||= Cache.new
         @cache.stats.merge(aws_requests: @requests || 0, refresh_running: refresh_running?,
           last_refresh_success: last_refresh_at && last_refresh_error.nil?)
@@ -92,10 +96,14 @@ module AwsSecretsManager
     def read_many(definitions, settings = snapshot)
       cache = @lock.synchronize do
         check_revision!(settings)
+        if @cache_revision != config.revision
+          @cache = Cache.new
+          @cache_revision = config.revision
+        end
         @cache ||= Cache.new
       end
       keys = definitions.map do |item|
-        settings.immutable(item.slice(:name, :type, :optional, :version_id, :version_stage)
+        settings.immutable(item.slice(:cache_ttl, :name, :type, :optional, :version_id, :version_stage)
           .merge(region: item.fetch(:region, settings.region), revision: settings.revision))
       end
       cache.lookup(keys, settings) do |missing|

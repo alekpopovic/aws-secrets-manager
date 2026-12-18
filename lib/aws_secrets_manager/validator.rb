@@ -4,7 +4,7 @@ module AwsSecretsManager
   # Validates and normalizes secret definitions before AWS access.
   module Validator
     # Accepted secret definition keys.
-    FIELDS = %w[name type version_id version_stage optional region as prefix mapping only flatten].freeze
+    FIELDS = %w[cache_ttl name type version_id version_stage optional region as prefix mapping only flatten].freeze
 
     module_function
 
@@ -20,6 +20,7 @@ module AwsSecretsManager
         secret = entry.transform_keys(&:to_s)
         invalid! unless (secret.keys - FIELDS).empty? && secret.length == entry.length
         validate_identity!(secret)
+        invalid! unless duration?(secret.fetch("cache_ttl", 0))
         secret["type"] = secret["type"].to_s
         invalid! unless %w[plaintext key_value binary].include?(secret["type"])
         secret.slice("as", "region", "version_id", "version_stage").each_value { |value| invalid! unless string?(value) }
