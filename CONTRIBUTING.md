@@ -23,7 +23,7 @@ bundle exec rbs -r monitor -I sig validate
 bundle exec steep check -j 2
 bundle exec yard doc --fail-on-warning
 bundle exec reek --smell UncommunicativeVariableName lib
-bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::EnvWriter#normalize'
+bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::KeyNormalizer#normalize'
 ```
 
 Use the open-source mutation testing mode for contributions to this open-source project. The mutation gate targets key normalization. Run a broader Reek review with bundle exec reek lib. The full report is advisory.

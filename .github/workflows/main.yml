@@ -66,7 +66,7 @@ jobs:
           cache-version: quality
       - run: bundle exec rbs -r monitor -I sig validate
       - run: bundle exec steep check -j 2
-      - run: bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::EnvWriter#normalize'
+      - run: bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --integration rspec 'AwsSecretsManager::KeyNormalizer#normalize'
       - run: bundle exec ruby integration/mutations.rb
       - run: bundle exec reek --smell UncommunicativeVariableName --smell IrresponsibleModule --smell ClassVariable --smell UncommunicativeMethodName lib
       - run: bundle exec yard doc --fail-on-warning

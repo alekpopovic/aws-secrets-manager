@@ -5,6 +5,7 @@ module AwsSecretsManager
   class EnvWriter
     include Redacted
     include ConflictDetector
+    include KeyNormalizer
 
     attr_reader :sources
 
@@ -69,14 +70,6 @@ module AwsSecretsManager
         end
       end
       output
-    end
-
-    def normalize(key)
-      key = key.gsub(/([A-Z])([A-Z][a-z])/, '\1_\2').gsub(/([a-z\d])([A-Z])/, '\1_\2')
-      key = key.gsub(/[^a-zA-Z0-9_]+/, "_").upcase
-      raise InvalidSecretFormatError, "Invalid environment key" unless key.match?(/\A[A-Z_][A-Z_0-9]*\z/)
-
-      key
     end
   end
 end
