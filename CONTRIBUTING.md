@@ -8,7 +8,7 @@ The development lockfile is local so each CI matrix entry can resolve its own Ra
 
 ## Release
 
-Verify the version, changelog, green CI and registry permissions. Set up [RubyGems trusted publishing](https://guides.rubygems.org/trusted-publishing/) for this repository and gem-push.yml before tagging. A pushed vVERSION tag runs the test workflow, checks the version, builds one gem and publishes it to RubyGems and GitHub Packages. Do not also run rake release.
+Verify the version, changelog, green CI and registry permissions. Set up [RubyGems trusted publishing](https://guides.rubygems.org/trusted-publishing/) for this repository and gem-push.yml before tagging. If the trusted credentials step fails, the release job falls back to the existing RUBYGEMS_AUTH_TOKEN repository secret. The workflow records a checksum and saves the tested gem as an artifact. A pushed vVERSION tag runs the test workflow, checks the version, builds one gem and publishes it to RubyGems and GitHub Packages. Do not also run rake release.
 
 Follow the [code of conduct](CODE_OF_CONDUCT.md).
 

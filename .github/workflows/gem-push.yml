@@ -22,9 +22,28 @@ jobs:
       - name: Check release version and build once
         run: |
           ruby -r ./lib/aws_secrets_manager/version -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
-          gem build aws_secrets_manager.gemspec
+          gem build aws_secrets_manager.gemspec --strict
+          gem install ./*.gem --no-document
+          ruby -raws_secrets_manager -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
+          sha256sum *.gem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-gem
+          path: "*.gem"
+          if-no-files-found: error
       - uses: rubygems/configure-rubygems-credentials@44354d1a44d128dcb972f40e303d154df1d01577
-      - run: gem push *.gem
+        id: trusted
+        continue-on-error: true
+      - name: Publish with trusted credentials
+        if: steps.trusted.outcome == 'success'
+        run: gem push *.gem
+      - name: Publish with the existing release token if OIDC is unavailable
+        if: steps.trusted.outcome == 'failure'
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_AUTH_TOKEN }}
+        run: |
+          test -n "$GEM_HOST_API_KEY"
+          gem push *.gem
       - name: Publish to GitHub Packages
         env:
           GEM_HOST_API_KEY: Bearer ${{ secrets.GITHUB_TOKEN }}
