@@ -61,7 +61,7 @@ module AwsSecretsManager
     def read_many(definitions)
       config.validate!
       cache = LOCK.synchronize { @cache ||= Cache.new }
-      key = [config.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
+      key = [config.client, config.client_options, config.region, definitions.map { |item| item.slice(:name, :type, :region, :optional, :version_id, :version_stage) }]
       cache.lookup(key, config.cache_ttl) do
         start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         begin

@@ -31,3 +31,15 @@ RSpec.describe(AwsSecretsManager, "cache") do
     expect(ENV["EXAMPLE"]).to(eq("c"))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "client isolation") do
+  it "does not serve cached data from a previous client" do
+    described_class.config.cache_ttl = 60
+    %w[first second].each do |value|
+      client = Aws::SecretsManager::Client.new(region: "eu-west-1", stub_responses: true)
+      client.stub_responses(:get_secret_value, secret_string: value)
+      described_class.config.client = client
+      expect(described_class.fetch("db")).to(eq(value))
+    end
+  end
+end
