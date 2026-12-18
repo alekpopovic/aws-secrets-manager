@@ -15,8 +15,8 @@ jobs:
       id-token: write
       packages: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: "4.0"
       - name: Check release version and build once
@@ -26,7 +26,7 @@ jobs:
           gem install ./*.gem --no-document
           ruby -raws_secrets_manager -e 'abort unless ENV.fetch("GITHUB_REF_NAME") == "v#{AwsSecretsManager::VERSION}"'
           sha256sum *.gem
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-gem
           path: "*.gem"
