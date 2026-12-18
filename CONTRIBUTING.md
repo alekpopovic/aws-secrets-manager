@@ -27,3 +27,11 @@ bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --i
 ```
 
 Use the open-source mutation testing mode for contributions to this open-source project. The mutation gate targets key normalization. Run a broader Reek review with bundle exec reek lib. The full report is advisory.
+
+## Optional live read
+
+The automated suite uses SDK stubs and loopback LocalStack. To test an existing dedicated AWS test account, set ASM_TEST_PROFILE to a named shared credentials profile, ASM_TEST_REGION to its region and ASM_TEST_SECRET_ARN to a full ARN for a disposable plaintext test value. Run `bundle exec ruby -Ilib integration/aws_read.rb`. It reads only the named value and never prints the response. Do not point it at production or paste credentials into issues.
+
+For broader mutation analysis, use `QUALITY_TOOLS=1 bundle exec ruby integration/mutations.rb`. CI requires a complete run with at least 90% mutation coverage across the three selected methods in addition to the strict normalization check.
+
+Dispatching the Release workflow manually checks OIDC from main and skips publication. A pushed version tag runs the publication path. Verify the checksum from the workflow artifact against RubyGems with `ruby integration/verify_release.rb path/to/gem`.
