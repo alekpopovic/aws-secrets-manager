@@ -12,7 +12,7 @@ module AwsSecretsManager
       include ConfigurationValidator
 
       # Supported manager keyword options.
-      OPTIONS = %i[regional_credentials reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[operation_timeout circuit_cooldown circuit_threshold failover_regions regional_credentials reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision, :source_revision
 
       OPTIONS.each do |field|
@@ -55,6 +55,10 @@ module AwsSecretsManager
         @coalesce = false
         @reuse_workers = false
         @regional_credentials = {}.freeze
+        @failover_regions = {}.freeze
+        @circuit_threshold = 0
+        @circuit_cooldown = 30
+        @operation_timeout = nil
         @client_options = {}.freeze
         @secrets = [].freeze
         @overwrite = false

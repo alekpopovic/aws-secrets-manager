@@ -4,19 +4,20 @@ module AwsSecretsManager
   # Groups requests by region and preserves caller order.
   module BatchFetcher
     include BatchPlanner
+    include ReadPolicy
 
     private
 
-    def read_uncached(definitions, settings)
+    def read_uncached(definitions, settings, deadline)
       tasks = settings.batch ? grouped_tasks(definitions) : definitions.each_index.map { |index| [index] }
       results = Array.new(definitions.size)
       run_tasks(tasks, settings) do |indices|
         items = definitions.values_at(*indices)
         if indices.one?
-          results[indices.first] = read_secret(items.first, settings)
+          results[indices.first] = regional_read(items, settings, deadline) { |fetcher| fetcher.fetch(items.first) }
         else
           values = measure(settings, :batch_fetch, items.size) do
-            Fetcher.new(connection(items.first[:region], settings), settings).batch(items)
+            regional_read(items, settings, deadline) { |fetcher| fetcher.batch(items) }
           end
           indices.zip(values).each { |index, value| results[index] = value }
         end
@@ -51,10 +52,6 @@ module AwsSecretsManager
         @requests = (@requests || 0) + 1
         client(region)
       end
-    end
-
-    def read_secret(secret, settings)
-      Fetcher.new(connection(secret.fetch(:region, settings.region), settings), settings).fetch(secret)
     end
   end
 end

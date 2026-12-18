@@ -17,6 +17,7 @@ module AwsSecretsManager
     end
 
     def read_many(definitions, settings = snapshot)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.operation_timeout if settings.operation_timeout
       cache = @lock.synchronize do
         check_revision!(settings)
         active_cache
@@ -26,7 +27,7 @@ module AwsSecretsManager
           .merge(name: settings.identifier(item[:name]), region: item.fetch(:region, settings.region), revision: settings.revision))
       end
       results = cache.lookup(keys, settings) do |missing|
-        measure(settings, :fetch, missing.size) { read_uncached(missing, settings) }
+        measure(settings, :fetch, missing.size) { read_uncached(missing, settings, deadline) }
       end
       definitions.zip(results).map do |definition, result|
         schema = definition[:schema]

@@ -32,4 +32,24 @@ RSpec.describe(AwsSecretsManager::Manager, "AWS controls") do
     expect { described_class.new(regional_credentials: { "bad" => provider }) }.to(raise_error(AwsSecretsManager::ConfigurationError))
     expect { manager.config.assume_role(region: nil, role_arn: "x", session_name: "y") }.to(raise_error(AwsSecretsManager::ConfigurationError))
   end
+
+  it "fails over after transient errors and recovers after cooldown" do
+    now = 1
+    manager.config.clock = -> { now }
+    manager.config.circuit_threshold = 1
+    manager.config.failover_regions = { "eu-west-1" => "eu-west-2" }
+    sdk.stub_responses(:get_secret_value, "ThrottlingException", "AccessDeniedException")
+    manager.client("eu-west-2").stub_responses(:get_secret_value, secret_string: "replica")
+    2.times { expect(manager.fetch("key")).to(eq("replica")) }
+    expect(sdk.api_requests.size).to(eq(1))
+    now += 31
+    expect { manager.fetch("key") }.to(raise_error(AwsSecretsManager::AccessDeniedError))
+    expect { described_class.new(circuit_threshold: -1) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+  end
+
+  it "bounds a delayed SDK response" do
+    manager.config.operation_timeout = 0.02
+    sdk.stub_responses(:get_secret_value, ->(*) { sleep(2) })
+    expect { manager.fetch("key") }.to(raise_error(AwsSecretsManager::TransientError))
+  end
 end

@@ -50,15 +50,16 @@ module AwsSecretsManager
 
     # Yield missing keys and return independent copies in request order.
     def lookup(keys, settings)
+      wait_time = [settings.cache_wait_timeout, settings.operation_timeout].compact.min
       if settings.negative_cache_ttl.zero? && keys.all? { |key| key.fetch(:cache_ttl, settings.cache_ttl).zero? }
         return yield(keys) unless settings.coalesce
 
-        return copy(@flight.call(keys, settings.cache_wait_timeout) { yield(keys) })
+        return copy(@flight.call(keys, wait_time) { yield(keys) })
       end
 
       @clock ||= settings.clock
       token = Object.new
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.cache_wait_timeout
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wait_time
       @lock.synchronize do
         while keys.any? { |key| @busy.key?(key) }
           raise ConfigurationError, "Recursive cache read" if @busy.values.any? { |thread, _| thread == Thread.current }

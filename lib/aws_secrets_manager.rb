@@ -2,11 +2,12 @@
 
 require "json"
 require "monitor"
+require "timeout"
 require "aws-sdk-secretsmanager"
 require_relative "aws_secrets_manager/errors"
 require_relative "aws_secrets_manager/version"
 
-%w[redacted adapters refresh_schedule refresher cache_store single_flight cache yaml_loader configuration_validator config client_factory client validator strict_json parsers error_mapper fetcher conflict_detector key_normalizer env_writer projection load_transaction loader casting metadata schema instrumentation batch_planner worker_pool batch_fetcher secret_reader read_api get_secret_value manager].each do |file|
+%w[redacted adapters refresh_schedule refresher cache_store single_flight cache yaml_loader configuration_validator config client_factory client validator strict_json parsers error_mapper fetcher conflict_detector key_normalizer env_writer projection load_transaction loader casting metadata schema instrumentation batch_planner worker_pool read_policy batch_fetcher secret_reader read_api get_secret_value manager].each do |file|
   require_relative "aws_secrets_manager/#{file}"
 end
 
