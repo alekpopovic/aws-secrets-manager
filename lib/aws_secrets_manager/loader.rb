@@ -78,8 +78,11 @@ module AwsSecretsManager
       end
       writer = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
       results = read_many(definitions, settings)
-      definitions.zip(results, projections).each do |_, result, projection|
-        writer.add(*result, projection.merge(configured: configured)) if result
+      definitions.zip(results, projections).each do |definition, result, projection|
+        next unless result
+
+        name = settings.secret_prefix.empty? || definition[:name].start_with?("arn:") ? result.first : definition[:name]
+        writer.add(name, result.last, projection.merge(configured: configured))
       end
       [writer, projections, results.compact.size]
     end

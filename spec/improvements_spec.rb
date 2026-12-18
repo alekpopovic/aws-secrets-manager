@@ -50,4 +50,11 @@ RSpec.describe(AwsSecretsManager::Manager, "release regressions") do
     manager.load!
     expect(manager.health).to(include(status: :healthy, skipped_conflicts: 0))
   end
+
+  it "keeps a lookup prefix out of plaintext exports" do
+    manager.config.secret_prefix = "prod"
+    sdk.stub_responses(:get_secret_value, name: "prod/token", secret_string: "one")
+    expect(manager.load!("token")).to(eq(["TOKEN"]))
+    expect(sdk.api_requests.last[:params]).to(eq(secret_id: "prod/token"))
+  end
 end
