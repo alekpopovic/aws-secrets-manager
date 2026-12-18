@@ -46,6 +46,41 @@ module AwsSecretsManager
       raise FetchError, "AWS network request failed", cause: nil
     end
 
+    # List all versions without retrieving their values.
+    def versions(name, region: config.region)
+      settings = snapshot
+      Validator.call([{ name: name, type: :plaintext, region: region }.compact])
+      sdk = connection(region, settings)
+      options = { secret_id: settings.identifier(name), include_deprecated: true }
+      result = []
+      loop do
+        page = sdk.list_secret_version_ids(**options)
+        result.concat(page.versions.map(&:to_h))
+        break unless page.next_token
+
+        options[:next_token] = page.next_token
+      end
+      result
+    rescue Aws::SecretsManager::Errors::ServiceError => error
+      raise ErrorMapper::ERRORS.fetch(error.code, FetchError), "Version request failed", cause: nil
+    rescue Seahorse::Client::NetworkingError
+      raise TransientError, "AWS network request failed", cause: nil
+    end
+
+    # Return rotation metadata only.
+    def rotation_status(name, **options)
+      describe(name, **options).slice(:rotation_enabled, :last_rotated_date, :next_rotation_date, :rotation_rules)
+    end
+
+    # Compare the current version with a caller-supplied checkpoint.
+    def changed?(name, version_id:, **options)
+      stages = describe(name, **options).fetch(:version_ids_to_stages, {})
+      current = stages.find { |_, labels| labels.include?("AWSCURRENT") }
+      raise SecretNotFoundError, "No current version" unless current
+
+      current.first != version_id
+    end
+
     # Check presence with DescribeSecret. Permission failures propagate.
     def exists?(name, **options)
       describe(name, **options)
