@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "monitor"
 require "zeitwerk"
 require "aws-sdk-secretsmanager"
 require "active_support/inflector"
@@ -10,7 +11,8 @@ loader = Zeitwerk::Loader.for_gem(warn_on_extra_files: false)
 loader.setup
 
 module AwsSecretsManager
-  include Config
+  LOCK = Monitor.new
+  extend Config
   extend Client
   extend GetSecretValue
 end

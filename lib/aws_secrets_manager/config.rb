@@ -2,31 +2,35 @@
 
 module AwsSecretsManager
   module Config
-    class << self
-      def included(base)
-        base.extend(ClassMethods)
-      end
-    end
-
-    module ClassMethods
-      def config
-        @config ||= Configuration.new
-      end
-
-      def configure
-        yield config
-      end
-    end
+    PLAINTEXT = "plaintext"
+    KEY_VALUE = "key_value"
 
     class Configuration
-      attr_accessor :aws_region
+      attr_accessor :region, :client, :client_options
+      alias_method :aws_region, :region
+      alias_method :aws_region=, :region=
+
+      def initialize
+        @client_options = {}
+      end
     end
 
-    specs = {
-      plaintext: "plaintext",
-      key_value: "key_value",
-    }
+    def config
+      @config ||= Configuration.new
+    end
 
-    specs.each { |k, v| const_set(k.upcase, v) }
+    def configure
+      LOCK.synchronize do
+        yield config
+        clear_clients
+      end
+    end
+
+    def reset!
+      LOCK.synchronize do
+        @config = Configuration.new
+        clear_clients
+      end
+    end
   end
 end

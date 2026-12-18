@@ -17,6 +17,7 @@ RSpec.configure do |config|
     example.run
   ensure
     ENV.replace(original)
+    AwsSecretsManager.reset!
   end
 end
 
