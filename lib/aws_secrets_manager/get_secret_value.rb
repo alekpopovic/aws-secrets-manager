@@ -65,6 +65,22 @@ module AwsSecretsManager
       end
     end
 
+    # Report local loading and polling state. Never contacts AWS.
+    def health
+      @lock.synchronize do
+        configured = config.secrets.size
+        loaded = @loaded && @loaded.first.equal?(config.revision) ? @loaded.last : 0
+        status = if last_refresh_error
+          :degraded
+        elsif configured.zero? || loaded.zero?
+          :unloaded
+        else
+          :healthy
+        end
+        stats.merge(status: status, configured_secrets: configured, loaded_secrets: loaded)
+      end
+    end
+
     # Discard cached results and reload configured definitions.
     def reload!
       clear_cache!

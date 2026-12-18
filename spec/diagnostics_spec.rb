@@ -16,3 +16,17 @@ RSpec.describe(AwsSecretsManager, "preview") do
     expect(ENV.to_h).to(eq(original))
   end
 end
+
+RSpec.describe(AwsSecretsManager, "health") do
+  include_context "stubbed AWS"
+
+  it "reports the last configured load without making requests" do
+    described_class.config.secret("health")
+    expect(described_class.health[:status]).to(eq(:unloaded))
+    expect(client.api_requests).to(be_empty)
+    client.stub_responses(:get_secret_value, secret_string: "ok")
+    described_class.load!
+    expect(described_class.health).to(include(status: :healthy, configured_secrets: 1, loaded_secrets: 1))
+    expect(client.api_requests.size).to(eq(1))
+  end
+end

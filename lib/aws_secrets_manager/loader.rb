@@ -39,7 +39,7 @@ module AwsSecretsManager
         @loads ||= {}
         scope.each { |source| @loads[source] = token }
       end
-      writer, projections = stage(definitions, settings, configured)
+      writer, projections, loaded = stage(definitions, settings, configured)
       @lock.synchronize do
         check_revision!(settings)
         raise StaleLoadError, "Load superseded" unless scope.all? { |source| @loads[source] == token }
@@ -54,6 +54,7 @@ module AwsSecretsManager
             @owned[key] = [writer.sources.fetch(key), value]
           end
         end
+        @loaded = [settings.revision, loaded] if configured
         changes.keys
       end
     ensure
@@ -66,10 +67,11 @@ module AwsSecretsManager
           .slice(:region, :name, :type, :prefix, :mapping, :as, :only, :flatten, :version_id, :version_stage))
       end
       writer = EnvWriter.new(settings.protected_keys, max_keys: settings.max_env_keys)
-      definitions.zip(read_many(definitions, settings), projections).each do |_, result, projection|
+      results = read_many(definitions, settings)
+      definitions.zip(results, projections).each do |_, result, projection|
         writer.add(*result, projection.merge(configured: configured)) if result
       end
-      [writer, projections]
+      [writer, projections, results.compact.size]
     end
   end
 end
