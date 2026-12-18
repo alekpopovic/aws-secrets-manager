@@ -61,3 +61,21 @@ RSpec.describe(AwsSecretsManager::Railtie) do
     expect { described_class.apply(options) }.to(raise_error(AwsSecretsManager::ConfigurationError))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Railtie, "config_for") do
+  it "normalizes Rails options and rejects missing or unknown data" do
+    app = double("Rails app")
+    allow(Rails).to(receive(:application).and_return(app))
+    options = ActiveSupport::OrderedOptions.new
+    options.config_for = :asm
+    allow(app).to(receive(:config_for).and_return(nil, { typo: 1 }, { region: "eu-west-1", prefix: "APP_",
+      secrets: [{ name: "db", type: "plaintext" }] }))
+    2.times { expect { described_class.apply(options) }.to(raise_error(AwsSecretsManager::ConfigurationError)) }
+    original = double("collector")
+    expect(original).to(receive(:call))
+    options.instrumenter = original
+    described_class.apply(options)
+    AwsSecretsManager.config.instrumenter.call(:fetch, count: 1, success: true)
+    expect(AwsSecretsManager.config.secrets.first[:name]).to(eq("db"))
+  end
+end

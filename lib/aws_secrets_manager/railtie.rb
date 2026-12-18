@@ -29,7 +29,7 @@ module AwsSecretsManager
             data = Rails.application.config_for(options.config_for)
             raise ConfigurationError, "Expected a Rails settings mapping" unless data.is_a?(Hash)
 
-            data = data.deep_stringify_keys
+            data = data.to_h.deep_stringify_keys
             raise ConfigurationError, "Unknown config_for key" unless (data.keys - %w[region prefix secrets]).empty?
 
             settings.region = data["region"] if data.key?("region")
