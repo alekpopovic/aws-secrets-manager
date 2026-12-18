@@ -7,17 +7,24 @@ module AwsSecretsManager
     def read_uncached(definitions, settings)
       return definitions.map { |secret| read_secret(secret, settings) } unless settings.batch
 
-      definitions.each_slice(20).flat_map do |group|
-        region = group.first.fetch(:region, settings.region)
-        eligible = group.all? do |item|
-          !item[:version_id] && !item[:version_stage] && item.fetch(:region, settings.region) == region
+      groups = definitions.each_index.group_by { |i| definitions[i][:region] }
+      results = Array.new(definitions.size)
+      groups.each do |region, indices|
+        batchable, single = indices.partition do |i|
+          !definitions[i][:version_id] && !definitions[i][:version_stage]
         end
-        if eligible && group.size > 1 && group.uniq { |item| item[:name] }.size == group.size
-          Fetcher.new(connection(region, settings)).batch(group)
-        else
-          group.map { |item| read_secret(item, settings) }
+        batchable.each_slice(20) do |slice|
+          items = definitions.values_at(*slice)
+          if slice.size > 1 && items.uniq { |item| item[:name] }.size == items.size
+            values = Fetcher.new(connection(region, settings)).batch(items)
+            slice.zip(values).each { |i, value| results[i] = value }
+          else
+            single.concat(slice)
+          end
         end
+        single.each { |i| results[i] = read_secret(definitions[i], settings) }
       end
+      results
     end
 
     def connection(region, settings)

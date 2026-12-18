@@ -38,3 +38,24 @@ RSpec.describe(AwsSecretsManager, "batch reads") do
     expect(client.api_requests.size).to(eq(2))
   end
 end
+
+RSpec.describe(AwsSecretsManager::Manager, "regional batches") do
+  it "groups by region in batches of 20 and preserves order" do
+    regions = %w[eu-west-1 eu-west-2]
+    manager = described_class.new(batch: true, client_options: { stub_responses: true })
+    regions.each do |region|
+      manager.client(region).stub_responses(:batch_get_secret_value, lambda do |ctx|
+        { secret_values: ctx.params[:secret_id_list].reverse.map { |name| { name: name, secret_string: region } } }
+      end)
+    end
+    44.times { |i| manager.config.secret("item-#{i}", region: regions[i % 2]) }
+    expect(manager.fetch_all.values).to(eq(regions * 22))
+    expect(manager.stats[:aws_requests]).to(eq(4))
+  end
+
+  it "fails on an incomplete response" do
+    manager = described_class.new(batch: true, region: "eu-west-1", client_options: { stub_responses: true })
+    %w[a b].each { |id| manager.config.secret(id) }
+    expect { manager.fetch_all }.to(raise_error(AwsSecretsManager::FetchError))
+  end
+end
