@@ -33,12 +33,13 @@ The [publication run](https://github.com/alekpopovic/aws-secrets-manager/actions
 - [ ] Run the [Kubernetes Job](examples/kubernetes/job.yaml) in an isolated namespace with a real test image and scoped workload identity. CI already validates the manifest and runs the Docker image locally.
 - [ ] Review the first weekly 600-second stress run and compare the scale results with [the benchmark baseline](BENCHMARKS.md). Track both latency and heap growth.
 
-### 3. GitHub release follow-up
+### 3. GitHub release history
 
-The batch published to RubyGems only. Pushing a matching version tag would trigger a duplicate RubyGems upload. Use a separate GitHub-only process for any retrospective GitHub Packages or GitHub Release publication.
+[GitHub Releases](https://github.com/alekpopovic/aws-secrets-manager/releases) and [GitHub Packages](https://github.com/alekpopovic/aws-secrets-manager/packages) cover all 19 versions through [2.3.0](https://github.com/alekpopovic/aws-secrets-manager/releases/tag/2.3.0). The [package workflow](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52780436262) added eight missing versions. Each release includes the RubyGems archive and its SHA-256 file. See [tag revisions](releases/TAGS) and [all checksums](releases/ALL_SHA256SUMS).
+
+Historical tags include both numeric and v-prefixed names. Keep these tags intact. Use the standard release workflow for future versions. The historical uploads have no new build attestations or SPDX inventories.
 
 - [ ] Check the [published API documentation](https://www.alekpopovic.com/aws-secrets-manager/).
-- [ ] If creating a GitHub Release, verify the gem, SHA-256 file, SPDX inventory and provenance attestation.
 
 ### Deferred owner task — RubyGems OIDC
 
