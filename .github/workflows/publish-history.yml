@@ -1,0 +1,43 @@
+name: Publish ten verified aws-secrets-manager packages
+on:
+  push:
+    branches: [publish-aws-secrets-manager-2-3-0]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: releases
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: "4.0"
+      - name: Verify all archives before publishing
+        run: |
+          sha256sum -c SHA256SUMS
+          ruby -rrubygems/package -e '
+            File.foreach("SOURCES") do |line|
+              version = line.split.first
+              file = "aws-secrets-manager-#{version}.gem"
+              package = Gem::Package.new(file)
+              package.verify
+              abort unless package.spec.file_name == file && package.spec.name == "aws-secrets-manager"
+            end'
+      - name: Publish only the listed packages to RubyGems
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_AUTH_TOKEN }}
+        run: |
+          test -n "$GEM_HOST_API_KEY"
+          failed=0
+          while read -r version revision; do
+            file="aws-secrets-manager-$version.gem"
+            echo "Publishing $file from $revision"
+            gem push --host https://rubygems.org "$file" </dev/null || failed=1
+            sleep 2
+          done < SOURCES
+          exit "$failed"
