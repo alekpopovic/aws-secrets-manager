@@ -19,15 +19,14 @@ The [publication run](https://github.com/alekpopovic/aws-secrets-manager/actions
 
 ### 1. Follow-up review
 
-- [ ] Review [migration guidance](MIGRATION.md) for stricter input validation, ENV naming and refresh behavior.
-- [ ] Triage the historical Gitleaks finding in the README example at `3bec3c5`, line 124. The current checkout scanned clean. Check whether the example was synthetic without copying its value into logs. If it was a real credential, notify the owner privately and verify revocation.
-- [ ] Run `COVERAGE_GATE=1 bundle exec rake`, `bundle exec ruby -Ilib integration/examples.rb` and `examples/localstack/run.sh`. Confirm the exact candidate passes all CI jobs.
-- [ ] Review the four surviving mutations from the six-method run (310 of 314 detected). Run `QUALITY_TOOLS=1 bundle exec ruby integration/mutations.rb`. Inspect `Cache#invalidate` and `Validator#string?`. Add regression tests for meaningful differences and document equivalent cases.
+- [x] Reviewed [migration guidance](MIGRATION.md) for stricter input validation, ENV naming and refresh behavior.
+- [x] Confirmed the historical Gitleaks finding in the README at `3bec3c5` was a synthetic example. The exception covers only that fingerprint.
+- [x] Ran the full coverage gate, offline examples and LocalStack. The follow-up suite passed 191 examples with 99.62% line coverage and 98.96% branch coverage.
+- [x] Reviewed the four surviving mutations and added regression cases for concurrent regional fills and blank version labels. See [mutation analysis](CONTRIBUTING.md#mutation-analysis).
 
 ### 2. Complete optional integration checks
 
-- [ ] **Live AWS read.** The last attempt failed with `InvalidClientTokenId` during identity verification and `UnrecognizedClientException` during creation. No test secret was created. Refresh credentials locally for profile `default` and verify the intended test account with `aws sts get-caller-identity --profile default --region us-east-1`.
-- [ ] In that test account, create one uniquely named temporary plaintext fixture containing synthetic data. Follow the [live read instructions](CONTRIBUTING.md#optional-live-read) using its full ARN. Record only the outcome. Schedule deletion of that fixture even if the read fails, using a seven-day recovery window. Verify cleanup. Keep fixture management outside the gem.
+- [x] Verified a live read in a dedicated AWS test account. The returned plaintext matched the synthetic fixture. Confirmed scheduled deletion with a seven-day recovery window.
 - [ ] Exercise the [Hanami provider](examples/hanami/secrets.rb) in a sample app. Verify registration, read-only access and shutdown.
 - [ ] Exercise [ActiveRecord rotation](examples/rails/rotation.rb) with a disposable PostgreSQL database. Drain active work, rotate credentials, reconnect, verify a query and test rollback.
 - [ ] Run the [Kubernetes Job](examples/kubernetes/job.yaml) in an isolated namespace with a real test image and scoped workload identity. CI already validates the manifest and runs the Docker image locally.
@@ -39,13 +38,13 @@ The [publication run](https://github.com/alekpopovic/aws-secrets-manager/actions
 
 Historical tags include both numeric and v-prefixed names. Keep these tags intact. Use the standard release workflow for future versions. The historical uploads have no new build attestations or SPDX inventories.
 
-- [ ] Check the [published API documentation](https://www.alekpopovic.com/aws-secrets-manager/).
+- [x] Verified the [published API documentation](https://www.alekpopovic.com/aws-secrets-manager/api/).
 
-### Deferred owner task — RubyGems OIDC
+### RubyGems trusted publishing
 
-OIDC is deferred independently of the release checklist. Keep the existing token fallback in place.
+The [manual OIDC check](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52848992661) found no matching publisher. Keep the release token fallback until a trusted release succeeds.
 
-- [ ] When resumed, register the RubyGems Trusted Publisher for `alekpopovic/aws-secrets-manager` and `gem-push.yml`.
+- [ ] Register the RubyGems Trusted Publisher for `alekpopovic/aws-secrets-manager` and `gem-push.yml`.
 - [ ] Dispatch the Release workflow manually from main to check trust without publishing.
 - [ ] On a later release, verify that the trusted credentials step published the gem and the registry checksum matched. Remove the fallback only after that succeeds.
 

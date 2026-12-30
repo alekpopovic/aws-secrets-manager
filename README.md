@@ -64,4 +64,4 @@ Use synthetic values in tests. Keep secret values and raw SDK responses out of l
 
 See the [development guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md). The gem is available under the [MIT license](LICENSE.txt).
 
-[Brand assets](brand/README.md) · [Source examples](examples/) · [Report an issue](https://github.com/alekpopovic/aws-secrets-manager/issues)
+[Brand assets](brand/README.md) · [Source examples](examples/) · [Report a bug](https://github.com/alekpopovic/aws-secrets-manager/issues/new/choose) · [Ask a question](https://github.com/alekpopovic/aws-secrets-manager/discussions/categories/q-a)

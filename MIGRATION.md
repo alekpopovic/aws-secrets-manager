@@ -12,7 +12,7 @@
 
 - Pass a name when using one-off load options. Calls like load!(as: "TOKEN") now raise.
 - The default protected set now covers more SDK, linker, Bundler and RubyGems settings. Rename targets before deploying. The list is available at config.protected_keys.
-- JSON and binary input limits, cache wait timeouts and explicit version checks can reject previously accepted inputs. See the README configuration table.
+- JSON and binary input limits, cache wait timeouts and explicit version checks can reject previously accepted inputs. See the [configuration table](GUIDE.md#ruby-and-rack-startup).
 - Telemetry subscribers now receive several event names. Filter by event before aggregating durations. A load can include both fetch and batch_fetch events.
 - The cache uses LRU. Stale reads are disabled unless stale_if_error is positive. Only current configured projections can remove missing fields. Changing mapping, selection or prefix leaves old keys untouched.
 - Configuration arrays and hashes are immutable. Replace collections via setters or load_yaml. After changing credentials or clients, review conflicts. Prefer an independent Manager per credential boundary.

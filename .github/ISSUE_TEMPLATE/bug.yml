@@ -1,0 +1,38 @@
+name: Bug report
+description: Report unexpected behavior with a reproducible example.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use [private reporting](https://github.com/alekpopovic/aws-secrets-manager/security/advisories/new) for security issues.
+        Replace all identifiers and values with synthetic data. Never paste credentials, environment dumps or raw AWS responses.
+  - type: input
+    id: versions
+    attributes:
+      label: Gem, Ruby and framework versions
+      placeholder: aws-secrets-manager 2.3.0, Ruby 3.4, Rails 8.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Include steps or a small Ruby example using SDK stubs.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results
+      description: Include only sanitized errors.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed credentials, secret values and infrastructure identifiers.
+          required: true

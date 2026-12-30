@@ -15,13 +15,16 @@ python3 -m http.server --bind 127.0.0.1 --directory doc 8000
 
 Open http://127.0.0.1:8000/ for the landing page and /api/ for the YARD index. GitHub Pages builds these on changes to guides, site assets or the library. Existing YARD bookmarks redirect to the corresponding API pages.
 
-Edit the root Markdown files. The navigation in `site/build.py` determines the page names in both formats. The Wiki export includes Home, the sidebar and the footer. Review the diff against the current Wiki before pushing to preserve any edits made through GitHub.
+Edit the root Markdown files. The navigation in `site/build.py` determines the page names in both formats. The Wiki export includes Home, the sidebar and the footer.
+
+After the documentation build passes on main, GitHub Actions syncs generated pages with the repository Wiki. The job compares the current content to hashes in the Wiki's `.generated.json` before writing. It leaves unrelated pages alone and stops on manual changes or deletions. Renames require a separate review of old pages.
+
+To investigate a conflict, clone the Wiki or fast-forward an existing checkout. Compare the affected file with `tmp/wiki-export` and reconcile the edit in the root Markdown source. For a deliberate replacement, review and copy only the reconciled page into the Wiki checkout. Then run the following commands.
 
 ```sh
-git clone git@github.com:alekpopovic/aws-secrets-manager.wiki.git tmp/wiki
-cp tmp/wiki-export/*.md tmp/wiki/
-git -C tmp/wiki add -- '*.md'
-git -C tmp/wiki diff --cached
+python3 -B site/sync_wiki.py
+git -C tmp/wiki diff
+git -C tmp/wiki status --short
 ```
 
-Use a fresh clone or update an existing one before copying. Reconcile changes in the source guides, rebuild and commit the reviewed Wiki files in `tmp/wiki`.
+Commit the reviewed changes including the manifest in the Wiki checkout. Rerun the documentation workflow to verify the result.

@@ -28,6 +28,7 @@ jobs:
           tmp/venv/bin/pip install -r site/requirements.txt
           tmp/venv/bin/python site/build.py
           tmp/venv/bin/python site/check.py
+          python3 -B site/test_sync_wiki.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: doc
@@ -44,3 +45,27 @@ jobs:
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: publish
+  wiki:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Update generated Wiki pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.wiki.git" tmp/wiki
+          python3 site/sync_wiki.py
+          cd tmp/wiki
+          git add -- .generated.json '*.md'
+          if ! git diff --cached --quiet; then
+            git diff --cached --check
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Sync guides from $GITHUB_SHA"
+            git push origin HEAD:master
+          fi

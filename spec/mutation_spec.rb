@@ -1,6 +1,25 @@
 # frozen_string_literal: true
 
 RSpec.describe(AwsSecretsManager::Cache) do
+  it "invalidates cached and pending regional variants without dropping unrelated reads" do
+    settings = AwsSecretsManager::Config::Configuration.new
+    settings.cache_ttl = 60
+    west = { name: "db", region: "eu-west-1" }
+    east = { name: "db", region: "us-east-1" }
+    other = { name: "db-backup", region: "eu-west-1" }
+    subject.lookup([west, other], settings) { %w[old backup] }
+    subject.lookup([east], settings) do
+      subject.invalidate("db")
+      expect(subject.info("db")).to(be_empty)
+      expect(subject.lookup([east], settings) { ["fresh"] }).to(eq(["fresh"]))
+      ["superseded"]
+    end
+    expect(subject.lookup([west, east, other], settings) do |missing|
+      expect(missing).to(eq([west]))
+      ["new"]
+    end).to(eq(%w[new fresh backup]))
+  end
+
   it "invalidates all versions of one name while retaining other names" do
     settings = AwsSecretsManager::Config::Configuration.new
     settings.cache_ttl = 60
@@ -16,6 +35,16 @@ RSpec.describe(AwsSecretsManager::Cache) do
 end
 
 RSpec.describe(AwsSecretsManager::Validator) do
+  it "rejects blank version labels and preserves meaningful whitespace" do
+    stage = "  release  "
+    definition = { name: "demo", type: :plaintext, version_stage: stage }
+    expect(described_class.call([definition]).first[:version_stage]).to(eq(stage))
+    ["\t\r\n", " \0 ", " "].each do |blank|
+      expect { described_class.call([definition.merge(version_stage: blank)]) }
+        .to(raise_error(AwsSecretsManager::ValidationError))
+    end
+  end
+
   it "accepts string subclasses but rejects only-whitespace identifiers" do
     expect(described_class.string?(Class.new(String).new("a"))).to(be(true))
     ["", " \t ", nil, 123].each { |value| expect(described_class.string?(value)).to(be(false)) }

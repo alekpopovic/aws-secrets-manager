@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an improvement to the gem or CLI.
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional names and values in examples. Keep private configuration out of issues.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task and the current limitation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Show how the Ruby API or CLI would work and how you would verify it.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Alternatives and compatibility
+      description: Mention existing workarounds or possible effects on current users.

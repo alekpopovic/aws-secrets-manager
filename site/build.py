@@ -7,8 +7,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from html import escape, unescape
 from pathlib import Path
 
-import markdown
-from pygments.formatters import HtmlFormatter
 
 REPO = 'https://github.com/alekpopovic/aws-secrets-manager'
 BASE = 'https://www.alekpopovic.com/aws-secrets-manager/'
@@ -123,9 +121,32 @@ def integrate_api():
                            f'<a href="{dest}">Continue to the API reference</a>')
 
 
-def build():
-    OUT.mkdir(exist_ok=True)
+def export_wiki():
     EXPORT.mkdir(parents=True, exist_ok=True)
+    wiki_nav = f'[Home]({WIKI}) · [Website]({BASE}) · [API]({BASE}api/)\n'
+    for group, pages in GROUPS.items():
+        wiki_nav += f'\n**{group}**\n\n'
+        wiki_nav += ''.join(f'- [{name}]({link(key, True)})\n' for key, name in pages.items())
+    (EXPORT / '_Sidebar.md').write_text(wiki_nav)
+    (EXPORT / '_Footer.md').write_text(f'[Repository]({REPO}) · [RubyGems]({GEM}) · [Releases]({REPO}/releases) · [Packages]({REPO}/packages) · [Examples]({REPO}/tree/main/examples) · [Discussions]({REPO}/discussions)\n')
+    (EXPORT / 'Home.md').write_text(f'''[![AWS Secrets Manager for Ruby](https://raw.githubusercontent.com/alekpopovic/aws-secrets-manager/main/brand/banner.png)]({BASE})
+
+Install with `bundle add aws-secrets-manager` on Ruby 3.3 or later. Try the [offline quickstart]({WIKI}/Quickstart), then choose your integration.
+
+[Ruby and Rack]({WIKI}/Application-guide#ruby-and-rack-startup) · [Rails]({WIKI}/Application-guide#rails) · [YAML]({WIKI}/Application-guide#yaml) · [Examples]({WIKI}/Application-guide#examples)
+
+{wiki_nav}''')
+    for key in PAGES:
+        wiki_body = re.sub(r'^# [^\n]+\n+', '', source(key, True))
+        (EXPORT / (slug(key) + '.md')).write_text(wiki_body.rstrip() + f'\n\n---\n\n[Website]({BASE}{link(key)}) · [Edit source]({REPO}/edit/main/{key}.md)\n')
+
+
+def build():
+    import markdown
+    from pygments.formatters import HtmlFormatter
+
+    export_wiki()
+    OUT.mkdir(exist_ok=True)
     shutil.copytree('brand', OUT / 'brand', dirs_exist_ok=True)
     with ZipFile(OUT / 'brand-kit.zip', 'w', ZIP_DEFLATED) as kit:
         for asset in sorted(Path('brand').glob('*')):
@@ -138,23 +159,8 @@ def build():
     (OUT / 'syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.codehilite'))
     home = Path('site/home.html').read_text().replace('@VERSION@', VERSION)
     (OUT / 'index.html').write_text(layout('Ruby, Rails and Rack', home))
-    wiki_nav = f'[Home]({WIKI}) · [Website]({BASE}) · [API]({BASE}api/)\n'
-    for group, pages in GROUPS.items():
-        wiki_nav += f'\n**{group}**\n\n'
-        wiki_nav += ''.join(f'- [{name}]({link(key, True)})\n' for key, name in pages.items())
-    (EXPORT / '_Sidebar.md').write_text(wiki_nav)
-    (EXPORT / '_Footer.md').write_text(f'[Repository]({REPO}) · [RubyGems]({GEM}) · [Releases]({REPO}/releases) · [Packages]({REPO}/packages) · [Examples]({REPO}/tree/main/examples)\n')
-    (EXPORT / 'Home.md').write_text(f'''[![AWS Secrets Manager for Ruby](https://raw.githubusercontent.com/alekpopovic/aws-secrets-manager/main/brand/banner.png)]({BASE})
-
-Install with `bundle add aws-secrets-manager` on Ruby 3.3 or later. Try the [offline quickstart]({WIKI}/Quickstart), then choose your integration.
-
-[Ruby and Rack]({WIKI}/Application-guide#ruby-and-rack-startup) · [Rails]({WIKI}/Application-guide#rails) · [YAML]({WIKI}/Application-guide#yaml) · [Examples]({WIKI}/Application-guide#examples)
-
-{wiki_nav}''')
     index = []
     for key, title in PAGES.items():
-        wiki_body = re.sub(r'^# [^\n]+\n+', '', source(key, True))
-        (EXPORT / (slug(key) + '.md')).write_text(wiki_body.rstrip() + f'\n\n---\n\n[Website]({BASE}{link(key)}) · [Edit source]({REPO}/edit/main/{key}.md)\n')
         md = markdown.Markdown(extensions=['fenced_code', 'tables', 'toc', 'codehilite', 'sane_lists'],
                                extension_configs={'codehilite': {'guess_lang': False}, 'toc': {'permalink': True}})
         body = md.convert(source(key, False))

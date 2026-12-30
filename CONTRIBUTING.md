@@ -6,9 +6,16 @@ Tests use SDK stub responses. Supply a client with config.client or use config.c
 
 The development lockfile is local so each CI matrix entry can resolve its own Rails version. Set RAILS_VERSION before bundling to exercise another line.
 
+## Community
+
+Use [Discussions](https://github.com/alekpopovic/aws-secrets-manager/discussions) for questions, [issue forms](https://github.com/alekpopovic/aws-secrets-manager/issues/new/choose) for bugs and feature requests, and [private reporting](SECURITY.md) for vulnerabilities. Use only synthetic values in public examples.
+
 ## Release
 
-Verify the version, changelog, green CI and registry permissions. Owner follow-up for [RubyGems trusted publishing](https://guides.rubygems.org/trusted-publishing/) is deferred. See ROADMAP.md. If the trusted credentials step fails, the release job falls back to the existing RUBYGEMS_AUTH_TOKEN repository secret. The workflow records a checksum and saves the tested gem as an artifact. A pushed vVERSION tag runs the test workflow, checks the version, builds one gem and publishes it to RubyGems and GitHub Packages. Do not also run rake release.
+GitHub generates release notes from merged pull requests. Apply the appropriate label before merging. The order is `breaking-change`, `security`, `enhancement`, `bug`, `documentation`, then dependencies. Use `skip-changelog` for changes that should be omitted. Direct commits still need a changelog entry for user-visible changes.
+
+
+Verify the version, changelog, green CI and registry permissions. For [RubyGems trusted publishing](https://guides.rubygems.org/trusted-publishing/), register owner `alekpopovic`, repository `aws-secrets-manager` and workflow `gem-push.yml`. Leave the environment blank for the current jobs. If the trusted credentials step fails, the release job falls back to the existing RUBYGEMS_AUTH_TOKEN repository secret. The workflow records a checksum and saves the tested gem as an artifact. A pushed vVERSION tag runs the test workflow, checks the version, builds one gem and publishes it to RubyGems and GitHub Packages. Do not also run rake release.
 
 Follow the [code of conduct](CODE_OF_CONDUCT.md).
 
@@ -27,6 +34,15 @@ bundle exec mutant run --usage opensource -j 2 -I lib -r aws_secrets_manager --i
 ```
 
 Use the open-source mutation testing mode for contributions to this open-source project. The mutation gate targets key normalization. Run a broader Reek review with bundle exec reek lib. The full report is advisory.
+
+## Mutation analysis
+
+The six-method run detected 310 of 314 changes. Four mutations have the same behavior for supported inputs.
+
+- Both cache mutations replace `key[:name]` with `key.fetch(:name)`. The reader constructs every cache key with a name, including keys for pending reads. The variants differ only for malformed internal keys.
+- The two validator mutations replace `strip` with `lstrip` or `rstrip` before calling `empty?`. Removing whitespace from either end consumes a whitespace-only string completely. Any non-whitespace character keeps all three results nonempty.
+
+Recheck these assumptions when changing the cache key format or whitespace semantics. The regression examples in `spec/mutation_spec.rb` cover concurrent regional fills, unrelated secrets, blank version labels and preservation of nonblank labels.
 
 ## Optional live read
 
