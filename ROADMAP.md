@@ -11,13 +11,15 @@ The 2.3 source also includes strict input parsing, bounded caches by payload byt
 
 Milestones describe source changes. Check RubyGems for published versions.
 
-## Resume here — 2.3.0 release candidate
+## RubyGems release on 2026-12-30
 
-At `e48493c` the [Ruby matrix and quality checks](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/50395213371) passed. The local suite had 189 examples, 99.62% line coverage and 98.96% branch coverage. The gem was built and installed in isolation. The latest repository tag at this checkpoint was `v2.0.0`. No 2.3.0 publication was attempted.
+[Version 2.3.0](https://rubygems.org/gems/aws-secrets-manager/versions/2.3.0) was built from `02a0ee0`. The [Ruby matrix and quality checks](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52778942463) passed. The local suite had 189 examples, 99.62% line coverage and 98.96% branch coverage.
 
-### 1. Review the candidate
+The [publication run](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52779021764) added ten versions from [pinned revisions](https://github.com/alekpopovic/aws-secrets-manager/blob/a480a5a/releases/SOURCES). Downloads of all 19 versions matched their SHA-256 checksums. An isolated installation of the downloaded 2.3.0 gem passed CLI version, configuration validation and a stubbed SDK read.
 
-- [ ] Compare current main with `e48493c`, check the latest tags and RubyGems versions, and confirm which commit to release. Review [migration guidance](MIGRATION.md) for stricter input validation, ENV naming and refresh behavior.
+### 1. Follow-up review
+
+- [ ] Review [migration guidance](MIGRATION.md) for stricter input validation, ENV naming and refresh behavior.
 - [ ] Triage the historical Gitleaks finding in the README example at `3bec3c5`, line 124. The current checkout scanned clean. Check whether the example was synthetic without copying its value into logs. If it was a real credential, notify the owner privately and verify revocation.
 - [ ] Run `COVERAGE_GATE=1 bundle exec rake`, `bundle exec ruby -Ilib integration/examples.rb` and `examples/localstack/run.sh`. Confirm the exact candidate passes all CI jobs.
 - [ ] Review the four surviving mutations from the six-method run (310 of 314 detected). Run `QUALITY_TOOLS=1 bundle exec ruby integration/mutations.rb`. Inspect `Cache#invalidate` and `Validator#string?`. Add regression tests for meaningful differences and document equivalent cases.
@@ -31,13 +33,12 @@ At `e48493c` the [Ruby matrix and quality checks](https://github.com/alekpopovic
 - [ ] Run the [Kubernetes Job](examples/kubernetes/job.yaml) in an isolated namespace with a real test image and scoped workload identity. CI already validates the manifest and runs the Docker image locally.
 - [ ] Review the first weekly 600-second stress run and compare the scale results with [the benchmark baseline](BENCHMARKS.md). Track both latency and heap growth.
 
-### 3. Publish and verify 2.3.0
+### 3. GitHub release follow-up
 
-- [ ] Confirm the version and changelog match, update the release date and review the [release workflow](.github/workflows/gem-push.yml). Check registry permissions and availability of the existing release token without displaying it.
-- [ ] When ready to publish, push the matching version tag once. This triggers publication to RubyGems and GitHub Packages and creates a GitHub Release. If any step fails, inspect both registries before retrying.
-- [ ] Verify the release assets include the gem, SHA-256 file and SPDX inventory. Check the provenance attestation and confirm the downloaded RubyGems artifact matches the build using `ruby integration/verify_release.rb path/to/gem`.
-- [ ] Install the published version outside the checkout. Run the CLI version and validation commands, confirm a stubbed SDK read, and check the [published API documentation](https://www.alekpopovic.com/aws-secrets-manager/).
-- [ ] Record the tag, release link, CI run and any remaining follow-ups here.
+The batch published to RubyGems only. Pushing a matching version tag would trigger a duplicate RubyGems upload. Use a separate GitHub-only process for any retrospective GitHub Packages or GitHub Release publication.
+
+- [ ] Check the [published API documentation](https://www.alekpopovic.com/aws-secrets-manager/).
+- [ ] If creating a GitHub Release, verify the gem, SHA-256 file, SPDX inventory and provenance attestation.
 
 ### Deferred owner task — RubyGems OIDC
 
