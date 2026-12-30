@@ -1,5 +1,7 @@
 # AWS Secrets Manager for Ruby
 
+[Download the complete brand kit](https://www.alekpopovic.com/aws-secrets-manager/brand-kit.zip) with vector files, PNG images, Manrope and licenses.
+
 The faceted ruby and keyhole identify this independent Ruby gem. Keep the shape and proportions intact. Leave clear space of at least one keyhole width on all sides.
 
 | Asset | Use |

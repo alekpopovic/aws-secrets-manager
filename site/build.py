@@ -2,6 +2,7 @@
 import json
 import re
 import shutil
+from zipfile import ZIP_DEFLATED, ZipFile
 from html import escape, unescape
 from pathlib import Path
 
@@ -76,7 +77,7 @@ def layout(title, content, current=''):
 <dialog aria-label="Search documentation"><div class="search"><input aria-label="Search" placeholder="Search guides and examples" type="search"><button aria-label="Close search">Esc</button></div><div id="results"></div></dialog>
 <main id="main" class="wrap">{content}</main>
 <footer class="wrap"><span>Independent Ruby gem · <a href="{REPO}/blob/main/LICENSE.txt">MIT license</a></span>
-<a href="{GEM}">RubyGems</a><a href="{REPO}/releases">Releases</a><a href="{REPO}/packages">Packages</a><a href="{REPO}/tree/main/brand">Brand kit</a><a href="security.html">Security</a></footer></body></html>'''
+<a href="{GEM}">RubyGems</a><a href="{REPO}/releases">Releases</a><a href="{REPO}/packages">Packages</a><a href="brand-kit.zip" download>Brand kit ↓</a><a href="security.html">Security</a></footer></body></html>'''
 
 
 def sidebar(current):
@@ -98,7 +99,8 @@ def integrate_api():
         if file.name == 'file.README.html':
             for key in PAGES:
                 html = html.replace(f'href="{key}.md', f'href="../{link(key)}')
-            html = html.replace('href="examples/', f'href="{REPO}/tree/main/examples/')
+            html = html.replace('href="examples/"', f'href="{REPO}/tree/main/examples/"')
+            html = html.replace('href="examples/', f'href="{REPO}/blob/main/examples/')
             for path in ['brand/README.md', 'LICENSE.txt']:
                 html = html.replace(f'href="{path}"', f'href="{REPO}/blob/main/{path}"')
         menu = '<div id="menu">'
@@ -119,6 +121,12 @@ def build():
     OUT.mkdir(exist_ok=True)
     EXPORT.mkdir(parents=True, exist_ok=True)
     shutil.copytree('brand', OUT / 'brand', dirs_exist_ok=True)
+    with ZipFile(OUT / 'brand-kit.zip', 'w', ZIP_DEFLATED) as kit:
+        for asset in sorted(Path('brand').glob('*')):
+            if asset.is_file():
+                kit.write(asset)
+        for asset in ['site/manrope.woff2', 'site/Manrope-LICENSE.txt', 'LICENSE.txt']:
+            kit.write(asset)
     for file in ['style.css', 'app.js', 'manrope.woff2', 'Manrope-LICENSE.txt']:
         shutil.copy('site/' + file, OUT)
     (OUT / 'syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.codehilite'))

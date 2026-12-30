@@ -1,6 +1,6 @@
 # Documentation build
 
-Run from the repository root with Python 3.10+ and the development Ruby version.
+Run from the repository root with Python 3.11+ and the development Ruby version.
 
 ```sh
 export QUALITY_TOOLS=1

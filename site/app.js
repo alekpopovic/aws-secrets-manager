@@ -8,7 +8,8 @@ function search() {
   const query = field.value.trim().toLowerCase()
   results.replaceChildren()
   const matches = entries.filter(([name, , body]) =>
-    (name + " " + body).toLowerCase().includes(query))
+    (name + " " + body).toLowerCase().includes(query),
+  )
   const priority = ([name]) => Number(name.toLowerCase().includes(query))
   matches.sort((a, b) => priority(b) - priority(a))
   for (const [name, url] of matches.slice(0, 20)) {
@@ -38,10 +39,10 @@ select("#find").onclick = async () => {
 }
 select(".search button").onclick = () => dialog.close()
 field.oninput = search
-field.onkeydown = event => {
+field.onkeydown = (event) => {
   if (event.key === "Enter") results.querySelector("a")?.click()
 }
-document.addEventListener("keydown", event => {
+document.addEventListener("keydown", (event) => {
   if (event.key === "/" && !dialog.open && !event.metaKey && !event.ctrlKey) {
     event.preventDefault()
     select("#find").click()
@@ -59,19 +60,34 @@ for (const block of document.querySelectorAll("pre")) {
     } catch {
       button.textContent = "Select text to copy"
     }
-    setTimeout(() => button.textContent = "Copy", 1800)
+    setTimeout(() => (button.textContent = "Copy"), 1800)
   }
   block.parentElement.append(button)
 }
 const tabs = document.querySelectorAll("[data-tab]")
 const descriptions = [
-  [select(".example h2")?.textContent, select(".example p")?.textContent, "application-guide.html#authentication", "Connect to AWS"],
-  ["Set up Rails", "Generate an initializer, then review which fields the application should load at boot.", "application-guide.html#rails", "Read the Rails guide"],
-  ["Validate offline", "Check the example YAML from the repository without reading any secrets from AWS.", "command-line.html", "Browse CLI commands"]
+  [
+    select(".example h2")?.textContent,
+    select(".example p")?.textContent,
+    "application-guide.html#authentication",
+    "Connect to AWS",
+  ],
+  [
+    "Set up Rails",
+    "Generate an initializer, then review which fields the application should load at boot.",
+    "application-guide.html#rails",
+    "Read the Rails guide",
+  ],
+  [
+    "Validate offline",
+    "Check the example YAML from the repository without reading any secrets from AWS.",
+    "command-line.html",
+    "Browse CLI commands",
+  ],
 ]
 tabs.forEach((tab, index) => {
   tab.onclick = () => {
-    tabs.forEach(other => {
+    tabs.forEach((other) => {
       other.setAttribute("aria-pressed", other === tab)
       select("#" + other.dataset.tab).hidden = other !== tab
     })
@@ -83,8 +99,9 @@ tabs.forEach((tab, index) => {
   }
 })
 const menu = select("#menu")
-if (menu) menu.onclick = () => {
-  const open = menu.getAttribute("aria-expanded") !== "true"
-  menu.setAttribute("aria-expanded", open)
-  menu.textContent = open ? "All guides −" : "All guides ＋"
-}
+if (menu)
+  menu.onclick = () => {
+    const open = menu.getAttribute("aria-expanded") !== "true"
+    menu.setAttribute("aria-expanded", open)
+    menu.textContent = open ? "All guides −" : "All guides ＋"
+  }

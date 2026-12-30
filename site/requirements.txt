@@ -1,2 +1,2 @@
-Markdown==3.10.2
-Pygments==2.19.2
+Markdown==3.11.5
+Pygments==2.21.1
