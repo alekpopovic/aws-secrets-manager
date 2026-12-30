@@ -25,6 +25,8 @@ Version 2.4 provides adapters for Redis and ActiveSupport cache stores. Choose o
 
 The following example assumes Rails, a shared Rails cache store and a separately provisioned 32-byte random key encoded as Base64. Keep that key outside the store and outside the secrets being fetched. For a standalone Redis application, add the `redis` and `activesupport` gems and supply a configured Redis client.
 
+For Rails 7.2 and 8.0, use `gem "json", "~> 2.0"` in the application Gemfile if ActiveSupport passes the removed `quirks_mode` option to JSON 3. This incompatibility can cause repeated `shared_cache_error` events and AWS reads. The test matrix covers these Rails lines with JSON 2 and Rails 8.1 with JSON 3.
+
 ```ruby
 require "aws_secrets_manager"
 require "active_support"

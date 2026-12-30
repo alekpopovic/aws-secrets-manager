@@ -4,7 +4,7 @@ Use the Ruby version in .ruby-version. Run bin/setup, then bundle exec rake for 
 
 Tests use SDK stub responses. Supply a client with config.client or use config.client_options = { stub_responses: true }. Do not put production values in fixtures. Run bundle exec ruby -Ilib -raws_secrets_manager -e 'puts AwsSecretsManager::VERSION' for a local smoke test.
 
-The development lockfile is local so each CI matrix entry can resolve its own Rails version. Set RAILS_VERSION before bundling to exercise another line.
+The development lockfile is local so each CI matrix entry can resolve its own Rails version. To exercise Rails 7.2 or 8.0, set `RAILS_VERSION` to `~> 7.2.0` or `~> 8.0.0` and `JSON_VERSION` to `~> 2.0` before bundling and running tests. CI exercises Rails 8.1 with JSON 3.
 
 ## Community
 

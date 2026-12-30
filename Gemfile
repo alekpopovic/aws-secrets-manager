@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 gemspec
 gem "aws-sdk-secretsmanager", ENV["SECRETS_SDK"] if ENV["SECRETS_SDK"]
+gem "json", ENV["JSON_VERSION"] if ENV["JSON_VERSION"]
 
 gem "rake"
 gem "redis", "~> 5.0", require: false

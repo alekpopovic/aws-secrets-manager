@@ -21,13 +21,17 @@ jobs:
           - ruby: "3.3"
             sdk: "1.108.0"
             rails: "~> 7.2.0"
+            json: "~> 2.0"
           - ruby: "3.4"
             sdk: "~> 1.130.0"
             rails: "~> 8.0.0"
+            json: "~> 2.0"
           - ruby: "4.0"
             sdk: "~> 1.108"
             rails: "~> 8.1.0"
+            json: "~> 3.0"
     env:
+      JSON_VERSION: ${{ matrix.json }}
       RAILS_VERSION: ${{ matrix.rails }}
       SECRETS_SDK: ${{ matrix.sdk }}
       COVERAGE_GATE: "1"
