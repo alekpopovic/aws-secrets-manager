@@ -10,7 +10,7 @@ spec:
       serviceAccountName: secrets-reader
       containers:
         - name: app
-          image: example.invalid/asm-cli:2.3.0
+          image: example.invalid/asm-cli:2.4.0
           args: ["exec", "--", "ruby", "-e", "exit ENV.key?('APP_API_TOKEN')"]
           env:
             - name: AWS_REGION

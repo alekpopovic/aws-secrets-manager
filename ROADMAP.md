@@ -10,9 +10,13 @@
 
 The 2.3 source also includes strict input parsing, bounded caches by payload bytes, regional failover, role providers, optional cache warming, schema validation, CLI diagnostics, Rack readiness, Rails reload integration and reproducible package checks.
 
-Milestones describe source changes. Check RubyGems for published versions.
+## Version 2.4.0 on 2026-12-30
 
-## RubyGems release on 2026-12-30
+Install 2.4.0 from [RubyGems](https://rubygems.org/gems/aws-secrets-manager/versions/2.4.0) or [GitHub Packages](https://github.com/users/alekpopovic/packages/rubygems/aws-secrets-manager/1875952585). The [GitHub Release](https://github.com/alekpopovic/aws-secrets-manager/releases/tag/v2.4.0) includes the gem, its SHA-256 checksum and an SPDX inventory. See the [upgrade guide](MIGRATION.md#from-23) for changes since 2.3.
+
+The [release workflow](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52852727899) built commit `b2ac535` and generated a build attestation. All 208 examples passed on Ruby 3.3, 3.4 and 4.0 with 99.67% line coverage and 98.94% branch coverage. The RubyGems download matched the GitHub Release checksum. A clean installation passed CLI validation and synchronous and asynchronous reads with a stubbed AWS client.
+
+## Version 2.3.0 and earlier releases
 
 [Version 2.3.0](https://rubygems.org/gems/aws-secrets-manager/versions/2.3.0) was built from `02a0ee0`. The [Ruby matrix and quality checks](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52778942463) passed. The local suite had 189 examples, 99.62% line coverage and 98.96% branch coverage.
 
@@ -43,7 +47,7 @@ Historical tags include both numeric and v-prefixed names. Keep these tags intac
 
 ### RubyGems trusted publishing
 
-The [manual OIDC check](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52848992661) found no matching publisher. Keep the release token fallback until a trusted release succeeds.
+The [manual OIDC check](https://github.com/alekpopovic/aws-secrets-manager/actions/runs/52848992661) found no matching publisher. Version 2.4.0 used the existing release token. Keep the fallback until a trusted release succeeds.
 
 - [ ] Register the RubyGems Trusted Publisher for `alekpopovic/aws-secrets-manager` and `gem-push.yml`.
 - [ ] Dispatch the Release workflow manually from main to check trust without publishing.
