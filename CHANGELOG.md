@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-## [2.3.0]
+## [2.3.0] - 2026-12-30
 
 - Separate the AWS lookup path from ENV aliases and protect rotation ownership on direct client changes.
 - Validate candidate configurations, reject duplicate keys, bound YAML input and detect known ENV collisions offline.
@@ -15,16 +15,16 @@
 - Expand type checks, mutation tests, SDK compatibility checks and release verification.
 - Keep client lookup failures visible when a nested JSON field has a default.
 
-## [2.2.0]
+## [2.2.0] - 2026-12-30
 
 - Add typed fields, defaults, nested paths, preview, health, input bounds and operation events.
 - Expand reserved names to protect runtime and cloud configuration.
 
-## [2.1.0]
+## [2.1.0] - 2026-12-30
 
 - Isolate locks, bound waits, group concurrent batches, add LRU, per-secret TTL and optional stale reads.
 
-## [2.0.1]
+## [2.0.1] - 2026-12-30
 
 - Preserve rotation after reconfiguration and restrict missing-field cleanup to matching projections.
 - Reject ignored arguments and invalid configuration. Measure the actual read outcome inside rescue blocks.
