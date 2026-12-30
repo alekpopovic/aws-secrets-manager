@@ -28,7 +28,7 @@ select("#find").onclick = async () => {
   if (!entries.length) {
     results.textContent = "Loading guides…"
     try {
-      const response = await fetch("search.json")
+      const response = await fetch("search.json", { cache: "no-cache" })
       entries = await response.json()
     } catch {
       results.textContent = "Search is unavailable. Browse the guides from the navigation."
@@ -105,3 +105,24 @@ if (menu)
     menu.setAttribute("aria-expanded", open)
     menu.textContent = open ? "All guides −" : "All guides ＋"
   }
+
+const install = select(".install")
+if (install) {
+  let reset
+  install.onclick = async () => {
+    const command = install.querySelector("code")
+    const result = install.querySelector("output")
+    clearTimeout(reset)
+    try {
+      await navigator.clipboard.writeText(command.textContent)
+      result.textContent = "Copied!"
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(command)
+      window.getSelection().removeAllRanges()
+      window.getSelection().addRange(range)
+      result.textContent = "Command selected"
+    }
+    reset = setTimeout(() => (result.textContent = ""), 2000)
+  }
+}

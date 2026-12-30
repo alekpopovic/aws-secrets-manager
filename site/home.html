@@ -1,15 +1,32 @@
 <section class="hero">
-  <div>
+  <div class="intro">
     <a class="version" href="changelog.html"><i></i> v@VERSION@ <span>Release notes ↗</span></a>
     <h1>AWS Secrets<br>Manager <em>for Ruby</em></h1>
-    <p>Read typed secrets in Ruby, Rails and Rack. Cache reads and preview <code>ENV</code> changes before applying them.</p>
-    <div class="actions"><a class="primary" href="quickstart.html">Get started <span>→</span></a>
-    <a class="secondary" href="api/">API reference</a></div>
+    <p>Fetch typed secrets, cache reads and preview environment changes across Ruby, Rails and Rack.</p>
+    <div class="actions">
+      <a class="primary" href="quickstart.html">Get started <span>→</span></a>
+      <a class="secondary" href="api/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg> API reference</a>
+    </div>
+    <button class="install" aria-label="Copy gem install command">
+      <span>$</span><code>gem install aws-secrets-manager</code>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9q0 2 3 2"/></svg>
+      <output aria-live="polite"></output>
+    </button>
   </div>
-  <div class="art" aria-hidden="true"><img src="brand/mark.svg" alt=""></div>
+  <div class="art" aria-hidden="true">
+    <img fetchpriority="high" width="1254" height="1254" src="brand/ruby-glass.png" alt="">
+  </div>
 </section>
+<nav class="toolkit" aria-label="Integration guides">
+  <span>Explore integrations</span>
+  <a href="application-guide.html#rails"><svg viewBox="0 0 24 24"><path d="M3 20Q3 3 20 3M10 20Q8 6 20 3M4 16h5M5 12h5M8 8l4 2M12 5l2 2"/></svg>Rails</a>
+  <a href="application-guide.html#ruby-and-rack-startup"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6h.1M6 17h.1M15 6h3M15 17h3"/></svg>Rack</a>
+  <a href="https://github.com/alekpopovic/aws-secrets-manager/blob/main/examples/sidekiq/server.rb"><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5"/></svg>Sidekiq</a>
+  <a href="https://github.com/alekpopovic/aws-secrets-manager/blob/main/examples/docker/Dockerfile"><svg viewBox="0 0 24 24"><path d="m12 2 10 5v10l-10 5-10-5V7Zm0 10v10M2 7l10 5 10-5M7 4.5l10 5"/></svg>Docker</a>
+  <a href="https://github.com/alekpopovic/aws-secrets-manager/blob/main/examples/kubernetes/job.yaml"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8m0 4v8M2 12h8m4 0h8M5 5l5.5 5.5m3 3L19 19M5 19l5.5-5.5m3-3L19 5"/></svg>Kubernetes</a>
+</nav>
 <section class="example">
-  <div><small>01 / QUICKSTART</small><h2>Try a typed read</h2>
+  <div><small>QUICKSTART</small><h2>Try a typed read</h2>
   <p>This example uses a stubbed AWS client. It converts the port from a JSON string to a Ruby integer without a network request.</p>
   <a href="application-guide.html#authentication">Connect to AWS →</a></div>
   <div class="terminal">
@@ -30,12 +47,12 @@ bundle exec aws-secrets-manager validate \
   -c examples/docker/secrets.yml</code></pre></div>
   </div>
 </section>
-<section class="topics"><small>02 / DOCUMENTATION</small><h2>Explore the guides</h2>
+<section class="topics"><small>DOCUMENTATION</small><h2>Explore the guides</h2>
 <div class="cards">
-<a href="configuration.html"><span>01</span><h3>Configuration</h3><p>Define fields, validation rules and defaults.</p></a>
-<a href="application-guide.html#examples"><span>02</span><h3>Integrations</h3><p>Start with Rails, Rack, Sidekiq or containers.</p></a>
-<a href="command-line.html"><span>03</span><h3>Command line</h3><p>Validate definitions and preview exports.</p></a>
-<a href="caching.html"><span>04</span><h3>Caching</h3><p>Choose TTLs and handle concurrent reads.</p></a>
-<a href="rotation.html"><span>05</span><h3>Rotation</h3><p>Refresh values and manage worker lifecycles.</p></a>
-<a href="troubleshooting.html"><span>06</span><h3>Troubleshooting</h3><p>Diagnose access, naming and startup errors.</p></a>
+<a href="configuration.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h6m4 0h6M4 12h11m4 0h1M4 19h2m4 0h10M10 3v4m5 3v4m-5 3v4"/></svg><h3>Configuration</h3><p>Define fields, validation rules and defaults.</p></a>
+<a href="application-guide.html#examples"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 2v6m8-6v6M5 8h14v2a7 7 0 0 1-14 0Zm7 9v5"/></svg><h3>Integrations</h3><p>Start with Rails, Rack, Sidekiq or containers.</p></a>
+<a href="command-line.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 5 7 7-7 7m9 0h7"/></svg><h3>Command line</h3><p>Validate definitions and preview exports.</p></a>
+<a href="caching.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 4 14h7v8l9-12h-7Z"/></svg><h3>Caching</h3><p>Choose TTLs and handle concurrent reads.</p></a>
+<a href="rotation.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-5l2 3m0-6v6h-6m6 4a8 8 0 0 1-14 5l-2-3m0 6v-6h6"/></svg><h3>Rotation</h3><p>Refresh values and manage worker lifecycles.</p></a>
+<a href="troubleshooting.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg><h3>Troubleshooting</h3><p>Diagnose access, naming and startup errors.</p></a>
 </div></section>

@@ -1,4 +1,5 @@
 """Build GitHub Pages and an importable GitHub Wiki from the project guides."""
+import hashlib
 import json
 import re
 import shutil
@@ -59,6 +60,11 @@ def source(key, wiki):
     return re.sub(r'\]\((?!https?:|#|mailto:)([^)]+)\)', rewrite, text)
 
 
+def asset(name):
+    digest = hashlib.sha256((OUT / name).read_bytes()).hexdigest()[:12]
+    return f'{name}?v={digest}'
+
+
 def layout(title, content, current=''):
     return f'''<!doctype html>
 <html lang="en"><head>
@@ -69,11 +75,11 @@ def layout(title, content, current=''):
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="{BASE}{link(current) if current else ''}">
 <link rel="icon" href="brand/mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="syntax.css"><script defer src="app.js"></script></head>
+<link rel="stylesheet" href="{asset('style.css')}"><link rel="stylesheet" href="{asset('syntax.css')}"><script defer src="{asset('app.js')}"></script></head>
 <body><a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar"><a class="brand" href="./"><img width="36" height="36" src="brand/mark.svg" alt="">aws-secrets-manager</a>
 <nav><a href="quickstart.html">Guides</a><a href="api/">API</a><a href="{WIKI}">Wiki</a><a href="{REPO}">GitHub ↗</a></nav>
-<button id="find" aria-label="Search documentation">Search <kbd>/</kbd></button></div></header>
+<button id="find" aria-label="Search documentation"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Search <kbd>/</kbd></button></div></header>
 <dialog aria-label="Search documentation"><div class="search"><input aria-label="Search" placeholder="Search guides and examples" type="search"><button aria-label="Close search">Esc</button></div><div id="results"></div></dialog>
 <main id="main" class="wrap">{content}</main>
 <footer class="wrap"><span>Independent Ruby gem · <a href="{REPO}/blob/main/LICENSE.txt">MIT license</a></span>
@@ -131,7 +137,7 @@ def build():
         shutil.copy('site/' + file, OUT)
     (OUT / 'syntax.css').write_text(HtmlFormatter(style='friendly').get_style_defs('.codehilite'))
     home = Path('site/home.html').read_text().replace('@VERSION@', VERSION)
-    (OUT / 'index.html').write_text(layout('Documentation', home))
+    (OUT / 'index.html').write_text(layout('Ruby, Rails and Rack', home))
     wiki_nav = f'[Home]({WIKI}) · [Website]({BASE}) · [API]({BASE}api/)\n'
     for group, pages in GROUPS.items():
         wiki_nav += f'\n**{group}**\n\n'
