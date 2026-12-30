@@ -66,6 +66,33 @@ Supported casts are :integer, :float, :string, :boolean, :json and :array. A def
 
 Each manager has a separate configuration, SDK client pool, cache and refresher. All managers share the process ENV. Use full ARNs for cross-account reads and configure the target region. Use an independent manager per credential provider. Metadata queries need [DescribeSecret](https://docs.aws.amazon.com/secretsmanager/latest/apireference/API_DescribeSecret.html). Only a missing resource returns false from exists?. Other errors propagate. A missing JSON field raises SecretNotFoundError.
 
+## Asynchronous reads
+
+Use a future when the application has other work to do while a request is in flight. This example runs with SDK stubs.
+
+```ruby
+require "aws_secrets_manager"
+
+store = AwsSecretsManager::Manager.new(region: "eu-west-1", concurrency: 2,
+  client_options: { stub_responses: true })
+begin
+  store.client.stub_responses(:get_secret_value, secret_string: "fixture")
+  store.config.secret("app/db")
+  one = store.fetch_async("app/token")
+  group = store.fetch_all_async
+  raise "Unexpected value" unless one.value(timeout: 3) == "fixture"
+  raise "Unexpected names" unless group.value.keys == ["app/db"]
+ensure
+  store.close
+end
+```
+
+`fetch_async` accepts the same options as `fetch`. Pass an explicit definition array to `fetch_all_async` or use the manager's configured definitions. Both calls capture their inputs at submission. Validation can raise immediately. The future returns the original result or raises the read error when you call `value`. Treat the result as sensitive. Repeated waits on the same future return the same object.
+
+`ready?` covers success and failure. A wait timeout raises `FetchError` and leaves the job running. Configure `operation_timeout` and SDK timeouts separately. Each manager starts a dedicated pool lazily, with `concurrency` workers and up to 64 waiting jobs. Submitting to a full queue raises `FetchError`. A group can also use up to `concurrency` parallel SDK workers. Use `reuse_workers: true` to share the group worker pool. Avoid waiting on dependent jobs from worker callbacks.
+
+An outstanding read that observes a configuration change raises `StaleLoadError`. Finish reads before changing configuration. Close managers during shutdown. Call `after_fork!` in the child and submit new jobs there. Futures belong to the originating process.
+
 ## Ruby and Rack startup
 
 Run this before constructing application clients, for example at the top of config.ru.
@@ -167,6 +194,25 @@ For YAML generation use `bin/rails g aws_secrets_manager:install --yaml --secret
 Rails application configuration accepts `config.aws_secrets_manager.region`, `cache_ttl` and other manager options. The generated initializer uses the Rails enabled setting unless AWS_SECRETS_ENABLED overrides it. By default it runs outside test. Explicit initializer options take precedence over application configuration. Subscribe to `fetch.aws_secrets_manager` for counts, duration and success flags.
 
 Run `bin/rails aws_secrets_manager:validate`, `list` or `doctor` to check configuration, list identifiers or check metadata access. Use `plan` and `health` for export and local diagnostics. Invoking these tasks boots the application and runs its initializers. Treat identifiers as private.
+
+### Warm the Rails cache
+
+```ruby
+# config/application.rb
+config.aws_secrets_manager.config_for = :asm
+config.aws_secrets_manager.cache_ttl = 60
+config.aws_secrets_manager.preload = true
+```
+
+Define the secrets in the current environment of `config/asm.yml`. The opt-in initializer calls `preload!` after configuration initializers, without exporting to ENV. A failed read stops boot. Leave preloading off for builds and tests without credentials. A zero TTL performs a read without retaining the value.
+
+```sh
+bin/rails aws_secrets_manager:preload
+bin/rails 'aws_secrets_manager:invalidate[app/db]'
+bin/rails aws_secrets_manager:circuit
+```
+
+Tasks boot the application. The circuit state and local cache belong to the task process. For cross-process warming and eviction, use the same [shared cache](CACHING.md#shared-cache) as your application. Use synthetic names in examples and keep sensitive identifiers out of shell history.
 
 ## YAML
 

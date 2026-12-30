@@ -8,6 +8,7 @@ module AwsSecretsManager
     include Loader
     include Metadata
     include ReadAPI
+    include Async
 
     # Read one secret without modifying ENV. Returns nil for an optional missing secret.
     def fetch(name, type: :plaintext, **options)
@@ -18,11 +19,7 @@ module AwsSecretsManager
     # Return values indexed by unique secret names, preserving input order.
     def fetch_all(secrets = nil)
       settings = snapshot
-      definitions = Validator.call(secrets || settings.secrets)
-      names = definitions.map { |secret| secret[:name] }
-      raise ValidationError, "Duplicate names in fetch_all" unless names.uniq == names
-
-      names.zip(read_many(definitions, settings).map { |result| result&.last }).to_h
+      read_all(Validator.call(secrets || settings.secrets), settings)
     end
 
     # Check all configured definitions without contacting AWS.
@@ -43,16 +40,34 @@ module AwsSecretsManager
       end
     end
 
-    # Discard cached reads.
+    # Clear this manager's local entries and its configured shared namespace.
     def clear_cache!
-      @lock.synchronize { @cache = Cache.new }
+      shared = @lock.synchronize do
+        @cache = Cache.new
+        config.shared_cache
+      end
+      shared&.invalidate
       true
     end
 
-    # Evict cached versions of the specified secret.
+    # Evict all variants of the specified secret.
     def invalidate!(name)
-      @lock.synchronize { @cache&.invalidate(config.identifier(name)) }
-      true
+      invalidate_many!([name])
+    end
+
+    # Validate every logical name before evicting any of them.
+    def invalidate_many!(names)
+      invalidate_names(names, snapshot)
+    end
+
+    # Evict all versions after rotation and return the new checkpoint, or nil.
+    def invalidate_if_changed!(name, version_id:, region: config.region)
+      settings = snapshot
+      current = current_version(name, region: region)
+      return if current == version_id
+
+      invalidate_names([name], settings)
+      current
     end
 
     # Return cache and request counts and refresh status without secret data.
@@ -97,6 +112,30 @@ module AwsSecretsManager
     end
 
     private
+
+    def invalidate_names(names, settings)
+      raise ValidationError, "Expected secret names" unless names.is_a?(Array) && !names.empty?
+
+      identifiers = names.map do |name|
+        Validator.validate_identity!("name" => name)
+        settings.identifier(name)
+      end.uniq
+      @lock.synchronize do
+        check_revision!(settings)
+        identifiers.each { |identifier| active_cache.invalidate(identifier) }
+        @loads&.delete_if { |source, _| identifiers.include?(source.last) }
+      end
+      identifiers.each { |identifier| settings.shared_cache.invalidate(identifier) } if settings.shared_cache
+      Instrumentation.emit(settings, :invalidate, count: identifiers.size)
+      true
+    end
+
+    def read_all(definitions, settings)
+      names = definitions.map { |secret| secret[:name] }
+      raise ValidationError, "Duplicate names in fetch_all" unless names.uniq == names
+
+      names.zip(read_many(definitions, settings).map { |result| result&.last }).to_h
+    end
 
     def snapshot
       @lock.synchronize do

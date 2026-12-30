@@ -1,6 +1,6 @@
 # Observability and readiness
 
-Pass a callable as `instrumenter`. It receives an event symbol and keyword arguments for count, duration in seconds and success. Events include fetch, batch_fetch, load, reload, conflict, cache_hit, cache_miss, cache_eviction, retry, failover, refresh_error and callback_error. A retry event reflects completed SDK response contexts.
+Pass a callable as `instrumenter`. It receives an event symbol and keyword arguments for count, duration in seconds and success. Events include fetch, batch_fetch, load, reload, conflict, cache_hit, cache_miss, cache_eviction, retry, failover, refresh_error and callback_error. A retry event reflects completed SDK response contexts. The `invalidate` event counts distinct names. A `shared_cache_error` event reports a failed cache operation without the original error or identifier. Inspect `circuit_status` for local regional state.
 
 ```ruby
 manager.config.instrumenter = lambda do |event, count:, duration:, success:|

@@ -14,7 +14,7 @@ module AwsSecretsManager
       include ConfigurationValidator
 
       # Supported manager keyword options.
-      OPTIONS = %i[operation_timeout circuit_cooldown circuit_threshold failover_regions regional_credentials reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
+      OPTIONS = %i[shared_cache operation_timeout circuit_cooldown circuit_threshold failover_regions regional_credentials reuse_workers coalesce clock random ttl_jitter negative_cache_ttl cache_max_bytes env_enabled max_secret_size max_json_depth max_env_keys strict require_prefix require_allowlist secret_prefix stale_if_error cache_wait_timeout concurrency cache_size on_missing protected_keys region client client_options cache_ttl instrumentation_error instrumenter batch overwrite on_conflict prefix].freeze
       attr_reader :secrets, :revision, :source_revision
 
       OPTIONS.each do |field|
@@ -25,6 +25,7 @@ module AwsSecretsManager
           @lock.synchronize do
             if (field == :client && !client.equal?(value)) || ([:client_options, :regional_credentials].include?(field) && public_send(field) != value)
               @source_revision = Object.new
+              @shared_cache = nil
             end
             instance_variable_set("@#{field}", immutable(value))
             @revision = Object.new
@@ -50,6 +51,7 @@ module AwsSecretsManager
         @revision = Object.new
         @source_revision = Object.new
         @env_enabled = true
+        @shared_cache = nil
         @cache_max_bytes = nil
         @negative_cache_ttl = 0
         @ttl_jitter = 0
@@ -154,6 +156,8 @@ module AwsSecretsManager
         return if candidate.revision.equal?(config.revision)
         candidate.validate!
         Validator.call(candidate.secrets) unless candidate.secrets.empty?
+        @async_pool&.close(wait: false)
+        @async_pool = nil
         @workers&.close(wait: false)
         @workers = nil
         @snapshot = nil
@@ -174,20 +178,21 @@ module AwsSecretsManager
     # Stop polling and clear configuration and cache without deleting ENV values.
     def reset!
       stop_refresh!
-      @lock.synchronize {
-        pool = @workers
-        @workers = nil
-        pool }&.close
       @refresh_options = nil
-      @lock.synchronize do
+      pools = @lock.synchronize do
+        previous = [@async_pool, @workers].compact
+        @async_pool = @workers = nil
         @snapshot = nil
+        @circuits = nil
         @config = Configuration.new(@lock)
         @loads = Hash.new
         @owned = Hash.new
         @cache = Cache.new
         @requests = 0
         clear_clients
+        previous
       end
+      pools.each(&:close)
     end
   end
 end

@@ -293,7 +293,8 @@ module AwsSecretsManager
     @threads: untyped
     include Redacted
     attr_reader size: untyped
-    def initialize: (untyped size) -> void
+    def initialize: (untyped size, ?capacity: Integer?) -> void
+    def submit: () { () -> untyped } -> void
     def run: (untyped tasks) { (?) -> untyped } -> untyped
     def close: (?wait: bool) -> untyped
   end

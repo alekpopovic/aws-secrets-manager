@@ -8,6 +8,8 @@ require "aws_secrets_manager"
 # Run the self-contained introductory example in a fresh Ruby process.
 code = File.read("README.md").split("## Typed reads", 2).last[/```ruby\n(.*?)```/m, 1]
 abort "Missing introduction" unless code && system(RbConfig.ruby, "-Ilib", "-e", code)
+async_example = File.read("GUIDE.md").split("## Asynchronous reads", 2).last[/```ruby\n(.*?)```/m, 1]
+abort "Missing async example" unless async_example && system(RbConfig.ruby, "-Ilib", "-e", async_example)
 cli = [RbConfig.ruby, "-Ilib", "exe/aws-secrets-manager"]
 %w[validate list].each do |command|
   output, status = Open3.capture2(*cli, command, "--json", "-c", "examples/docker/secrets.yml")

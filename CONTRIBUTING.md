@@ -44,6 +44,10 @@ The six-method run detected 310 of 314 changes. Four mutations have the same beh
 
 Recheck these assumptions when changing the cache key format or whitespace semantics. The regression examples in `spec/mutation_spec.rb` cover concurrent regional fills, unrelated secrets, blank version labels and preservation of nonblank labels.
 
+## Redis integration
+
+With Docker available, run `integration/redis.sh` to exercise the Redis client and Rails Redis cache store against an isolated loopback container. The test verifies reuse across managers, invalidation and expiry. Redis is a development dependency. Applications choose their own store and encryptor.
+
 ## Optional live read
 
 The automated suite uses SDK stubs and loopback LocalStack. To test an existing dedicated AWS test account, set ASM_TEST_PROFILE to a named shared credentials profile, ASM_TEST_REGION to its region and ASM_TEST_SECRET_ARN to a full ARN for a disposable plaintext test value. Run `bundle exec ruby -Ilib integration/aws_read.rb`. It reads only the named value and never prints the response. Do not point it at production or paste credentials into issues.

@@ -2,6 +2,22 @@
 
 Use `manager.rotation_status("db")` for the rotation schedule, `manager.versions("db")` for history and `manager.changed?("db", version_id: checkpoint)` to compare the caller's checkpoint with AWSCURRENT. A missing current label raises SecretNotFoundError.
 
+## Version checkpoints
+
+Use a saved version ID for a current-stage secret. Checking metadata requires `DescribeSecret`.
+
+```ruby
+next_version = manager.invalidate_if_changed!("app/db", version_id: checkpoint)
+if next_version
+  manager.preload!
+  checkpoint = next_version
+end
+```
+
+An unchanged version returns nil. A change evicts all cached variants of the logical name and returns the current version ID. Save the checkpoint only after downstream work succeeds. No label raises `SecretNotFoundError`. Use a separate checkpoint for each region. The metadata read and subsequent value read are separate requests.
+
+`invalidate_many!(["app/db", "app/token"])` validates all identifiers first, then evicts each distinct logical name. A shared store failure can leave partial invalidation. Retry the entire group on `FetchError`. Invalidating an in-flight ENV load on the same manager makes that load fail with `StaleLoadError`. Other processes must reload their own ENV.
+
 ## Cache-only applications
 
 Use a poll interval below the shortest effective TTL, allowing for jitter and network delays.

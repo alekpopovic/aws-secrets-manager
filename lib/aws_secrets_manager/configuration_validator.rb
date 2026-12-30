@@ -43,6 +43,11 @@ module AwsSecretsManager
         raise ConfigurationError, "Expected concurrency between 1 and 32"
       end
 
+      unless shared_cache.nil? || (shared_cache.is_a?(SharedCache) && region && !coalesce &&
+          !cache_max_bytes && negative_cache_ttl.zero? && stale_if_error.zero?)
+        raise ConfigurationError, "Shared cache requires an explicit region and compatible cache options"
+      end
+
       if cache_max_bytes && !(cache_max_bytes.is_a?(Integer) && cache_max_bytes.positive?)
         raise ConfigurationError, "Invalid byte budget"
       end

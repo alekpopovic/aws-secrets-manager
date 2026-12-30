@@ -9,6 +9,11 @@ module AwsSecretsManager
       AwsSecretsManager::Railtie.apply(app.config.aws_secrets_manager)
     end
 
+    initializer "aws_secrets_manager.preload", after: :load_config_initializers do |app|
+      options = app.config.aws_secrets_manager
+      AwsSecretsManager.preload! if options.enabled != false && options.preload
+    end
+
     initializer "aws_secrets_manager.reload" do |app|
       options = app.config.aws_secrets_manager
       next unless options.enabled != false && options.refresh
@@ -36,11 +41,15 @@ module AwsSecretsManager
             settings.prefix = data["prefix"] if data.key?("prefix")
             Validator.call(data["secrets"]).each { |item| settings.secret(item.fetch(:name), **item.except(:name)) }
           end
-          options.except(:enabled, :config_for, :refresh).each do |key, value|
+          unless [nil, true, false].include?(options.preload)
+            raise ConfigurationError, "Expected a boolean preload setting"
+          end
+          options.except(:enabled, :config_for, :refresh, :preload, :shared_cache).each do |key, value|
             raise ConfigurationError, "Unknown Rails setting" unless Config::Configuration::OPTIONS.include?(key)
 
             settings.public_send("#{key}=", value)
           end
+          settings.shared_cache = options.shared_cache if options.key?(:shared_cache)
           # @type var original: (^(Symbol, **untyped) -> untyped)?
           original = settings.instrumenter
           settings.instrumenter = lambda do |event, **payload|

@@ -21,7 +21,7 @@ module AwsSecretsManager
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + settings.operation_timeout if settings.operation_timeout
       cache = @lock.synchronize do
         check_revision!(settings)
-        active_cache
+        settings.shared_cache || active_cache
       end
       keys = definitions.map do |item|
         settings.immutable(item.slice(:cache_ttl, :name, :type, :optional, :version_id, :version_stage)

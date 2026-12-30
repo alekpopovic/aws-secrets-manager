@@ -7,9 +7,9 @@ module AwsSecretsManager
 
     attr_reader :size
 
-    def initialize(size)
+    def initialize(size, capacity: nil)
       @size = size
-      @work = Queue.new
+      @work = capacity ? SizedQueue.new(capacity) : Queue.new
       @threads = Array.new(size) do
         Thread.new do
           while (job = @work.pop)
@@ -17,6 +17,15 @@ module AwsSecretsManager
           end
         end
       end
+    end
+
+    # Enqueue on a bounded async pool without blocking the caller.
+    def submit(&operation)
+      raise ConfigurationError, "Recursive async submission" if @threads.include?(Thread.current)
+
+      @work.push(operation, true)
+    rescue ThreadError
+      raise FetchError, "Async queue is full", cause: nil
     end
 
     # Wait for this group alone and propagate its first failure.

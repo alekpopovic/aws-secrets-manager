@@ -84,4 +84,8 @@ jobs:
       - name: Attach the verified package and metadata to a GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes ./*.gem SHA256SUMS sbom.spdx.json
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          notes=$(awk -v version="$version" '/^## / { if (show) exit; show=($2=="[" version "]"); next } show' CHANGELOG.md)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "aws-secrets-manager $version" \
+            --notes "$notes" --generate-notes ./*.gem SHA256SUMS sbom.spdx.json

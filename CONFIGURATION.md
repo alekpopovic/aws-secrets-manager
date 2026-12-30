@@ -23,10 +23,23 @@ Use `store.fetch_all` for configured schema checks. Schemas preserve undeclared 
 | --- | --- |
 | One required value | `store.fetch!("name")` |
 | Nested typed field | `store.secret("db").dig(:hosts, 0, :port, cast: :integer)` |
+| One background read | `store.fetch_async("name").value(timeout: 2)` |
+| Configured background reads | `store.fetch_all_async` returns a future with a hash result |
 | Ordered partial results | `store.fetch_many(["a", "b"])` returns one result per input with value, error class and success? |
 | Warm configured entries | `store.preload!` returns the number found |
 | Read through a cache miss | `store.refresh!("name", type: :key_value)` |
 | Release local resources | `store.close` stops workers and resets configuration. Existing ENV values remain |
+
+## Regional circuits
+
+```ruby
+store = AwsSecretsManager::Manager.new(region: "eu-west-1",
+  circuit_threshold: 3, circuit_cooldown: 30, operation_timeout: 5)
+```
+
+The threshold defaults to zero, which disables the breaker. A positive threshold opens the regional circuit after consecutive transient failures. Successful reads and non-transient responses reset the counter. The cooldown is in seconds. During recovery only one SDK read probes the region. Concurrent attempts receive a transient failure and may use a configured fallback. A failed probe restarts the cooldown. A late response from before the circuit opened cannot close it.
+
+`store.circuit_status(region: "eu-west-1")` returns `:disabled`, `:closed`, `:open` or `:half_open` without network access. `store.reset_circuit!(region: "eu-west-1")` permits an immediate attempt. Omitting the region selects the default. The breaker covers individual and batch value reads. Metadata calls use their own SDK requests. A cache hit does not probe AWS.
 
 ## Export policy
 

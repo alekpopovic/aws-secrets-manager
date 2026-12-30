@@ -19,6 +19,10 @@ bundle add aws-secrets-manager
 
 Requires Ruby 3.3 or newer. The only runtime dependency is the AWS Secrets Manager SDK. Upgrading from 1.x? Read the [migration guide](MIGRATION.md) first.
 
+## New in 2.4
+
+Start an [asynchronous read](GUIDE.md#asynchronous-reads), check a [regional circuit](CONFIGURATION.md#regional-circuits), or [invalidate after rotation](ROTATION.md#version-checkpoints). Applications with multiple processes can opt into an [encrypted shared cache](CACHING.md#shared-cache). Rails also supports [boot-time preloading](GUIDE.md#rails).
+
 ## Typed reads
 
 ```ruby

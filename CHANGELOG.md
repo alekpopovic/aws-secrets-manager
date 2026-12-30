@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-30
+
+- Submit single or grouped reads with `fetch_async` and `fetch_all_async`. Futures support bounded waits, propagate errors and reject results from obsolete configurations.
+- After a regional circuit cooldown, admit one recovery probe. Inspect the local state with `circuit_status` or reset it with `reset_circuit!`.
+- Opt into encrypted shared caching through Redis or a Rails cache store. Local caching remains the default when a TTL is configured.
+- Evict groups with `invalidate_many!` or check AWSCURRENT with `invalidate_if_changed!`. Invalidating a name also prevents an older pending load on that manager from overwriting ENV.
+- Warm the cache at Rails boot with `config.aws_secrets_manager.preload` and use the new preload, invalidate and circuit tasks.
+
+Ruby 3.3 or newer is required. Existing applications can keep their current read and cache settings. See the [upgrade guide](https://www.alekpopovic.com/aws-secrets-manager/migration.html) and [shared cache setup](https://www.alekpopovic.com/aws-secrets-manager/caching.html#shared-cache).
+
 ## [2.3.0] - 2026-12-30
 
 - Separate the AWS lookup path from ENV aliases and protect rotation ownership on direct client changes.

@@ -5,6 +5,6 @@ target :api do
   signature "type_support"
   check "lib"
   library "timeout", "optparse", "yaml", "fileutils", "psych"
-  library "json", "monitor"
+  library "json", "monitor", "digest", "securerandom"
   check "integration/typecheck.rb"
 end

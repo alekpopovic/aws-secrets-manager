@@ -76,11 +76,7 @@ module AwsSecretsManager
 
     # Compare the current version with a caller-supplied checkpoint.
     def changed?(name, version_id:, **options)
-      stages = describe(name, **options).fetch(:version_ids_to_stages, Hash.new)
-      current = stages.find { |_, labels| labels.include?("AWSCURRENT") }
-      raise SecretNotFoundError, "No current version" unless current
-
-      current.first != version_id
+      current_version(name, **options) != version_id
     end
 
     # Check presence with DescribeSecret. Permission failures propagate.
@@ -89,6 +85,16 @@ module AwsSecretsManager
       true
     rescue SecretNotFoundError
       false
+    end
+
+    private
+
+    def current_version(name, **options)
+      stages = describe(name, **options).fetch(:version_ids_to_stages, Hash.new)
+      current = stages.find { |_, labels| labels.include?("AWSCURRENT") }
+      raise SecretNotFoundError, "No current version" unless current
+
+      current.first
     end
   end
 end

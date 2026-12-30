@@ -6,6 +6,7 @@ gemspec
 gem "aws-sdk-secretsmanager", ENV["SECRETS_SDK"] if ENV["SECRETS_SDK"]
 
 gem "rake"
+gem "redis", "~> 5.0", require: false
 gem "rspec"
 gem "rubocop-shopify"
 gem "rubocop", "~> 1.90.0", require: false

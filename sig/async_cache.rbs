@@ -1,0 +1,82 @@
+module AwsSecretsManager
+  class Future[out Result]
+    include Redacted
+    @lock: Monitor
+    @ready: untyped
+    @value: untyped
+    @error: untyped
+    @done: bool
+    @pid: Integer
+    def initialize: (WorkerPool pool) { () -> Result } -> void
+    def ready?: () -> bool
+    def value: (?timeout: Numeric?) -> Result
+  end
+
+  module Async : Object
+    @lock: Monitor
+    @async_pool: untyped
+    def fetch_async: (String name, ?type: Symbol | String, **untyped options) -> Future[value]
+    def fetch_all_async: (?Array[definition]? secrets) -> Future[Hash[String, value]]
+    private
+    def submit_read: (untyped settings) { () -> untyped } -> Future[untyped]
+  end
+
+  class Circuit
+    @generation: Object
+    @failures: Integer
+    @probing: bool
+    @retry_at: untyped
+    def initialize: () -> void
+    def status: (untyped now) -> (:closed | :open | :half_open)
+    def admit: (untyped now) -> Object
+    def finish: (untyped generation, untyped settings, bool transient) -> void
+  end
+
+  module ReadPolicy
+    @circuits: untyped
+    @circuit_revision: untyped
+    def circuit_status: (?region: String?) -> (:disabled | :closed | :open | :half_open)
+    def reset_circuit!: (?region: String?) -> true
+    private
+    def circuits: (untyped settings) -> untyped
+  end
+
+  class Config::Configuration
+    attr_accessor shared_cache: SharedCache?
+  end
+
+  module GetSecretValue
+    include Async
+    def invalidate_many!: (Array[String] names) -> true
+    def invalidate_if_changed!: (String name, version_id: String, ?region: String?) -> String?
+    private
+    def invalidate_names: (untyped names, untyped settings) -> true
+    def read_all: (untyped definitions, untyped settings) -> Hash[String, value]
+  end
+
+  module Metadata
+    private
+    def current_version: (String name, **untyped options) -> untyped
+  end
+
+  class SharedCache
+    include Redacted
+    @store: untyped
+    @namespace: String
+    @encryptor: untyped
+    @backend: Symbol
+    def self.redis: (untyped client, namespace: String, encryptor: untyped) -> SharedCache
+    def self.rails: (untyped store, namespace: String, encryptor: untyped) -> SharedCache
+    def initialize: (untyped store, String namespace, untyped encryptor, Symbol backend) -> void
+    def invalidate: (?String? name) -> void
+    def lookup: (untyped keys, untyped settings, ?force: bool) { (untyped) -> untyped } -> untyped
+    private
+    def address: (*untyped fields) -> String
+    def get: (String key) -> untyped
+    def write: (String key, untyped value, untyped ttl) -> void
+    def generation: (String? name) -> String
+    def location_for: (untyped key, untyped settings, untyped ttl) -> String
+    def read: (String location) -> untyped
+    def store_result: (String location, untyped result, untyped ttl, untyped settings) -> void
+  end
+end

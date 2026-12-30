@@ -74,6 +74,9 @@ jobs:
           ./kubeconform -strict -summary -kubernetes-version 1.33.0 examples/kubernetes/job.yaml
           docker build -t asm-example -f examples/docker/Dockerfile .
           docker run --rm asm-example
+      - name: Verify Redis and Rails shared cache adapters
+        if: matrix.ruby == '4.0'
+        run: integration/redis.sh
       - name: Run isolated Secrets Manager integration
         if: matrix.ruby == '4.0'
         run: |

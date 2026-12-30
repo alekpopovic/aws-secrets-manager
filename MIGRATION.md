@@ -1,4 +1,12 @@
-# Migrating to 2.3
+# Migrating to 2.4
+
+## From 2.3
+
+- Existing synchronous reads and process-local caching keep their defaults. Async pools start on first submission. Call `close` at shutdown.
+- A configured circuit now allows one probe after cooldown. Handle transient errors during recovery or configure an approved replica.
+- Invalidating an identifier supersedes outstanding ENV loads for the same source on this manager. Handle `StaleLoadError` by starting a fresh load when appropriate.
+- Shared caching is optional. Supply an explicit region, a private namespace and an authenticated encryptor. Review [cache restrictions](CACHING.md#shared-cache) before enabling it.
+- Rails cache preloading is opt-in. Use it only when the boot environment can access all required secrets.
 
 ## From 1.x
 

@@ -81,6 +81,19 @@ RSpec.describe(AwsSecretsManager::Railtie, "config_for") do
 end
 
 RSpec.describe(AwsSecretsManager::Railtie, "reload hooks") do
+  it "warms the cache only when explicitly enabled" do
+    options = ActiveSupport::OrderedOptions.new
+    options.preload = "false"
+    expect { described_class.apply(options) }.to(raise_error(AwsSecretsManager::ConfigurationError))
+    options.preload = true
+    app = double("app", config: double("settings", aws_secrets_manager: options))
+    hook = described_class.initializers.find { |item| item.name == "aws_secrets_manager.preload" }
+    expect(AwsSecretsManager).to(receive(:preload!).once)
+    hook.run(app)
+    options.enabled = false
+    hook.run(app)
+  end
+
   it "registers hooks only when requested and avoids duplicate workers" do
     callbacks = {}
     reloader = double("reloader")

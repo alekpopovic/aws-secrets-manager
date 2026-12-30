@@ -14,6 +14,8 @@ Gem::Specification.new do |spec|
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3"
 
+  spec.metadata["documentation_uri"] = "https://www.alekpopovic.com/aws-secrets-manager/"
+  spec.metadata["bug_tracker_uri"] = "https://github.com/alekpopovic/aws-secrets-manager/issues"
   spec.metadata["source_code_uri"] = "https://github.com/alekpopovic/aws-secrets-manager"
   spec.metadata["changelog_uri"] = "https://github.com/alekpopovic/aws-secrets-manager/blob/main/CHANGELOG.md"
 

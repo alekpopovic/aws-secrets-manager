@@ -25,3 +25,11 @@ results.each(&:success?)
 manager.preload!(force: true)
 manager.cache_info("typed")
 manager.close
+
+# @type var future: AwsSecretsManager::Future[AwsSecretsManager::value]
+future = manager.fetch_async("db")
+future.value(timeout: 0.5) if future.ready?
+manager.fetch_all_async.value
+manager.invalidate_many!(["db", "app"])
+manager.invalidate_if_changed!("db", version_id: "checkpoint")
+manager.reset_circuit! if manager.circuit_status == :open

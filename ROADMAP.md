@@ -6,6 +6,7 @@
 - 2.1 adds isolated synchronization, per-secret LRU caching, bounded waiting and parallel batch processing.
 - 2.2 adds typed reads, nested paths, policy checks, plans, health and expanded events.
 - 2.3 includes CLI commands, Rails tasks, observability adapters and deployment examples.
+- [2.4.0](https://github.com/alekpopovic/aws-secrets-manager/releases/tag/v2.4.0) adds async reads, single-probe circuit recovery, encrypted Redis and Rails caches, version-aware invalidation and Rails boot preloading.
 
 The 2.3 source also includes strict input parsing, bounded caches by payload bytes, regional failover, role providers, optional cache warming, schema validation, CLI diagnostics, Rack readiness, Rails reload integration and reproducible package checks.
 
