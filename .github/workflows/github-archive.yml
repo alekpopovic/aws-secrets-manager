@@ -1,0 +1,40 @@
+name: Complete GitHub release history through 2.3.0
+on:
+  push:
+    branches: [github-archive-2-3-0]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: "4.0"
+      - name: Verify RubyGems downloads
+        run: |
+          mkdir archives
+          cd archives
+          while read -r sha file; do
+            curl --retry 3 -fsSLO "https://rubygems.org/downloads/$file"
+          done < ../releases/ALL_SHA256SUMS
+          sha256sum -c ../releases/ALL_SHA256SUMS
+      - name: Complete GitHub Packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEM_HOST_API_KEY: Bearer ${{ github.token }}
+        run: |
+          endpoint="users/$GITHUB_REPOSITORY_OWNER/packages/rubygems/aws-secrets-manager/versions?per_page=100"
+          gh api "$endpoint" --jq '.[].name' | tee before
+          while read -r version tag revision; do
+            if ! grep -Fxq "$version" before; then
+              gem push --host "https://rubygems.pkg.github.com/$GITHUB_REPOSITORY_OWNER" "archives/aws-secrets-manager-$version.gem" </dev/null || echo "Check $version"
+            fi
+          done < releases/TAGS
+          gh api "$endpoint" --jq '.[].name' | tee after
+          while read -r version tag revision; do grep -Fx "$version" after; done < releases/TAGS
