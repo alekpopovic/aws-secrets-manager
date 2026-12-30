@@ -1,0 +1,41 @@
+<section class="hero">
+  <div>
+    <a class="version" href="changelog.html"><i></i> v@VERSION@ <span>Release notes ↗</span></a>
+    <h1>AWS Secrets<br>Manager <em>for Ruby</em></h1>
+    <p>Read typed secrets in Ruby, Rails and Rack. Cache reads and preview <code>ENV</code> changes before applying them.</p>
+    <div class="actions"><a class="primary" href="quickstart.html">Get started <span>→</span></a>
+    <a class="secondary" href="api/">API reference</a></div>
+  </div>
+  <div class="art" aria-hidden="true"><img src="brand/mark.svg" alt=""></div>
+</section>
+<section class="example">
+  <div><small>01 / QUICKSTART</small><h2>Try a typed read</h2>
+  <p>This example uses a stubbed AWS client. It converts the port from a JSON string to a Ruby integer without a network request.</p>
+  <a href="application-guide.html#authentication">Connect to AWS →</a></div>
+  <div class="terminal">
+    <div class="tabs"><button aria-pressed="true" data-tab="ruby">Ruby</button><button aria-pressed="false" data-tab="rails">Rails</button><button aria-pressed="false" data-tab="cli">CLI</button></div>
+    <div id="ruby"><pre><code><span>require</span> <b>"aws_secrets_manager"</b>
+
+store = AwsSecretsManager::Manager.new(
+  region: <b>"eu-west-1"</b>, client_options: { stub_responses: <span>true</span> }
+)
+store.client.stub_responses(:get_secret_value,
+  secret_string: <b>'{"port":"5432"}'</b>)
+store.fetch_key(<b>"demo/db"</b>, <b>"port"</b>, cast: :integer) <i># =&gt; 5432</i></code></pre></div>
+    <div id="rails" hidden><pre><code><i># Generate an initializer in your Rails application</i>
+bin/rails generate aws_secrets_manager:install \
+  --region=eu-west-1 --secret=demo/db</code></pre></div>
+    <div id="cli" hidden><pre><code><i># From a checkout of this repository</i>
+bundle exec aws-secrets-manager validate \
+  -c examples/docker/secrets.yml</code></pre></div>
+  </div>
+</section>
+<section class="topics"><small>02 / DOCUMENTATION</small><h2>Explore the guides</h2>
+<div class="cards">
+<a href="configuration.html"><span>01</span><h3>Configuration</h3><p>Define fields, validation rules and defaults.</p></a>
+<a href="application-guide.html#examples"><span>02</span><h3>Integrations</h3><p>Start with Rails, Rack, Sidekiq or containers.</p></a>
+<a href="command-line.html"><span>03</span><h3>Command line</h3><p>Validate definitions and preview exports.</p></a>
+<a href="caching.html"><span>04</span><h3>Caching</h3><p>Choose TTLs and handle concurrent reads.</p></a>
+<a href="rotation.html"><span>05</span><h3>Rotation</h3><p>Refresh values and manage worker lifecycles.</p></a>
+<a href="troubleshooting.html"><span>06</span><h3>Troubleshooting</h3><p>Diagnose access, naming and startup errors.</p></a>
+</div></section>

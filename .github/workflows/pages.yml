@@ -1,9 +1,9 @@
-name: API documentation
+name: Documentation and API
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["lib/**", "sig/**", ".yardopts", "README.md", ".github/workflows/pages.yml"]
+    paths: ["lib/**", "sig/**", ".yardopts", "*.md", "site/**", "brand/**", ".github/workflows/pages.yml"]
 permissions:
   contents: read
 concurrency:
@@ -21,7 +21,13 @@ jobs:
           ruby-version: "4.0"
           bundler-cache: true
           cache-version: quality
-      - run: bundle exec yard doc --fail-on-warning
+      - run: bundle exec yard doc --fail-on-warning -o doc/api
+      - name: Build guides and verify links
+        run: |
+          python3 -m venv tmp/venv
+          tmp/venv/bin/pip install -r site/requirements.txt
+          tmp/venv/bin/python site/build.py
+          tmp/venv/bin/python site/check.py
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: doc
